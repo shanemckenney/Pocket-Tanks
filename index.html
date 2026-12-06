@@ -145,6 +145,35 @@ details button{padding:8px 14px}
   .item .ds{font-size:10px;line-height:1.15}
   .item button{min-width:54px;height:38px;font-size:13px}
 }
+#math .card{width:min(660px,100%)}
+.mathbtn{background:#2e7d32;margin-bottom:6px;font-size:15px;padding:10px}
+.lvlrow{display:flex;gap:5px;align-items:center;font-size:12px;color:#c9c3ff;margin-bottom:8px;flex-wrap:wrap}
+.lvlrow button{padding:5px 9px;font-size:12px;background:#1e1a40}
+.lvlrow button.on{background:#ffd23f;color:#111}
+.mwrap{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.mleft{flex:1 1 240px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;min-width:220px}
+.mq{font-size:34px;line-height:1.25}
+.mq.word{font-size:19px;line-height:1.35}
+.ma{min-width:150px;font-size:34px;color:#ffd23f;background:#14112b;border:3px solid #000;border-radius:4px;padding:4px 12px;text-align:center}
+.ma.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.mfb{min-height:22px;font-size:16px}
+.mfb.good{color:#4ade80}.mfb.bad{color:#ff8a8a}
+.mstreak{font-size:13px;color:#9fd3ff;min-height:16px}
+.pad{display:grid;grid-template-columns:repeat(3,60px);gap:6px}
+.pad button{height:52px;font-size:24px}
+.pad .ok{background:#2e7d32}
+.pad .del{background:#6b2d8f}
+@media (max-height:560px){
+  #math .card{width:min(780px,100%);padding:8px}
+  .mwrap{flex-wrap:nowrap}
+  .lvlrow{margin-bottom:4px}
+  .mq{font-size:28px}.mq.word{font-size:15px}
+  .ma{font-size:26px;padding:2px 10px}
+  .pad{grid-template-columns:repeat(3,54px);gap:4px}
+  .pad button{height:40px;font-size:19px}
+  .mleft{gap:4px}
+}
 #rotate{position:fixed;inset:0;z-index:50;background:#0d0b1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;text-align:center;padding:20px}
 #rotate .ph{font-size:64px;animation:rot 2s ease-in-out infinite}@keyframes rot{50%{transform:rotate(90deg)}}
 </style>
@@ -191,7 +220,7 @@ details button{padding:8px 14px}
       <div id="hud">
         <div class="pl" id="hp1"><div class="nm"></div><div class="bar"><i></i><b></b></div><div class="sub"></div></div>
         <div id="mid">
-          <div class="mini"><button id="muteBtn">🔊</button><button id="quitBtn">✕</button></div>
+          <div class="mini"><button id="mathBtn">🧠</button><button id="muteBtn">🔊</button><button id="quitBtn">✕</button></div>
           <div id="roomTag"></div><div id="net"></div>
         </div>
         <div class="pl right" id="hp2"><div class="nm"></div><div class="bar"><i></i><b></b></div><div class="sub"></div></div>
@@ -222,6 +251,22 @@ details button{padding:8px 14px}
   <div class="shophead"><span>🛒 SHOP</span><button id="shopFor" class="hidden"></button><span id="shopCoins">🪙 0</span><button id="shopClose">✕</button></div>
   <div id="shopNote"></div>
   <div id="shopList"></div>
+</div></div>
+
+<!-- ===== MATH BONUS ===== -->
+<div id="math" class="modal hidden"><div class="card">
+  <div class="shophead"><span>🧠 MATH BONUS</span><span id="mathCoins">🪙 0</span><button id="mathClose">✕</button></div>
+  <div class="lvlrow" id="mathLvl"></div>
+  <div class="mwrap">
+    <div class="mleft">
+      <div id="mWho" class="mstreak"></div>
+      <div id="mQ" class="mq"></div>
+      <div id="mA" class="ma">?</div>
+      <div id="mFb" class="mfb"></div>
+      <div id="mStreak" class="mstreak"></div>
+    </div>
+    <div class="pad" id="mPad"></div>
+  </div>
 </div></div>
 
 <!-- ===== WINNER ===== -->
@@ -308,7 +353,7 @@ function newRound(prev){
   const x1 = 30 + Math.floor(Math.random()*50), x2 = W - 30 - Math.floor(Math.random()*50);
   pad(ground, x1); pad(ground, x2);
   const mk = (x, ang, pt) => ({x, hp:100, shield:0, fuel:30, coins: pt ? pt.coins : 60,
-    inv: Object.assign({}, INV0, pt ? pt.inv : {}), dA: Object.assign({shield:0, repair:0}, pt ? pt.dA : {}), angle:ang, power:60, last:null});
+    inv: Object.assign({}, INV0, pt ? pt.inv : {}), dA: Object.assign({shield:0, repair:0, earn:0}, pt ? pt.dA : {}), angle:ang, power:60, last:null});
   return {
     seed, ver: prev ? prev.ver + 1 : 1, round: prev ? prev.round + 1 : 1, ground,
     turn: prev ? (prev.winner === 'p1' ? 'p2' : 'p1') : 'p1', winner:null,
@@ -326,7 +371,7 @@ function norm(s){
     const t = s.tanks[k];
     t.inv = Object.assign({}, INV0, t.inv || {});
     t.hp = t.hp || 0; t.shield = t.shield || 0; t.fuel = t.fuel || 0; t.coins = t.coins || 0;
-    t.angle = t.angle || 0; t.last = t.last || null; t.boost = !!t.boost; t.dA = Object.assign({shield:0, repair:0}, t.dA || {});
+    t.angle = t.angle || 0; t.last = t.last || null; t.boost = !!t.boost; t.dA = Object.assign({shield:0, repair:0, earn:0}, t.dA || {});
   }
   return s;
 }
@@ -473,7 +518,7 @@ let state = null, view = null, anim = null, screen = 'menu';
 let online = false, mySeat = null, roomCode = null, roomUrl = null, es = null, mirror = null, seenShotId = null;
 let weapon = 'shell', mode = null, dragPt = null, dragStart = null, moved = false;
 let names = {p1:'Blue', p2:'Red'};
-let myDef = {shield:0, repair:0}, shopSeat = null;
+let myDef = {shield:0, repair:0, earn:0}, shopSeat = null;
 const fx = {parts:[], booms:[], texts:[], shake:0};
 
 const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -580,7 +625,7 @@ function onRoom(){
   if (!state && room.state){
     state = norm(clone(room.state));
     seenShotId = room.shot ? room.shot.id : null;
-    myDef = {shield:0, repair:0};
+    myDef = {shield:0, repair:0, earn:0};
     groundDirty = true;
   }
   if (screen !== 'game' && state && room.players && room.players.p2){ enterGame(); return; }
@@ -598,7 +643,7 @@ function onRoom(){
     else { hideWinner(); if (newRoundStarted){ resetFx(); banner(turnText()); } }
   }
   const sd = (room.def && room.def[mySeat]) || {};
-  for (const k of ['shield','repair']) myDef[k] = Math.max(myDef[k] || 0, sd[k] || 0);
+  for (const k of ['shield','repair','earn']) myDef[k] = Math.max(myDef[k] || 0, sd[k] || 0);
   applyLedger();
   refreshUI();
 }
@@ -610,6 +655,7 @@ function applyLedger(){
   let changed = false;
   for (const seat of ['p1','p2']){
     const d = (mirror.def && mirror.def[seat]) || {}, t = state.tanks[seat];
+    if ((d.earn || 0) > t.dA.earn){ t.coins += d.earn - t.dA.earn; t.dA.earn = d.earn; changed = true; }
     for (const k of ['shield','repair']){
       while (t.dA[k] < (d[k] || 0)){
         t.dA[k]++; changed = true;
@@ -621,6 +667,20 @@ function applyLedger(){
     }
   }
   if (changed){ pushState(); refreshUI(); }
+}
+function pendingEarn(seat){
+  if (!online || !state || seat !== mySeat) return 0;
+  return Math.max(0, (myDef.earn || 0) - state.tanks[seat].dA.earn);
+}
+// On my own turn, fold any math coins not yet applied straight into the game state.
+function absorbMyEarn(){
+  if (!online || !state || !inTurn(mySeat)) return;
+  const t = state.tanks[mySeat], add = pendingEarn(mySeat);
+  if (add > 0){ t.coins += add; t.dA.earn = myDef.earn; }
+}
+function availCoins(seat){
+  const t = state.tanks[seat], mine = inTurn(seat);
+  return t.coins - (mine ? 0 : pendingCost()) + pendingEarn(seat);
 }
 function pendingCost(){
   if (!online || !state) return 0;
@@ -644,7 +704,7 @@ function getName(inp, fallback){
 function showScreen(id){
   screen = id;
   for (const s of ['menu','lobby','game']) $('#' + s).classList.toggle('hidden', s !== id);
-  if (id !== 'game'){ $('#rotate').classList.add('hidden'); hideWinner(); closeShop(); }
+  if (id !== 'game'){ $('#rotate').classList.add('hidden'); hideWinner(); closeShop(); $('#math').classList.add('hidden'); }
   if (id === 'menu') refreshRejoin();
   resize();
 }
@@ -852,7 +912,7 @@ function canBuy(k, seat){
   if (!state || anim || state.winner) return false;
   const t = state.tanks[seat], it = WEAPONS[k] || ITEMS[k], mine = inTurn(seat);
   if (!mine && !DEFENSE.includes(k)) return false;
-  if (t.coins - (mine ? 0 : pendingCost()) < it.price) return false;
+  if (availCoins(seat) < it.price) return false;
   if (k === 'repair' && t.hp >= 100) return false;
   if (k === 'boost' && t.boost) return false;
   return true;
@@ -860,7 +920,7 @@ function canBuy(k, seat){
 function renderShop(){
   if (!state) return;
   const seat = shopWho(), t = state.tanks[seat], mine = inTurn(seat);
-  const coins = t.coins - (mine ? 0 : pendingCost());
+  const coins = availCoins(seat);
   $('#shopCoins').textContent = '🪙 ' + coins;
   $('#shopFor').classList.toggle('hidden', online);
   $('#shopFor').textContent = 'For: ' + names[seat] + ' ⇄';
@@ -870,7 +930,8 @@ function renderShop(){
   const row = (k, it, owned) => `<div class="item"><div class="ic">${it.icon}</div><div class="tx"><div class="inm">${it.name}</div><div class="ds">${it.desc}</div>${owned}</div>
     <button data-buy="${k}" ${canBuy(k, seat) ? '' : 'disabled'}>🪙${it.price}</button></div>`;
   const pend = k => (online && !mine && myDef[k] > t.dA[k]) ? ' (on the way!)' : '';
-  let h = '<div class="sec">DEFENSE — BUY ANY TIME</div><div class="sgrid">';
+  let h = '<button id="shopMath" class="btn mathbtn">🧠 MATH BONUS — answer questions, earn coins!</button>';
+  h += '<div class="sec">DEFENSE — BUY ANY TIME</div><div class="sgrid">';
   h += row('shield', ITEMS.shield, `<div class="own">Shield: ${t.shield}${pend('shield')}</div>`);
   h += row('repair', ITEMS.repair, `<div class="own">Health: ${t.hp}${pend('repair')}</div>`);
   h += '</div><div class="sec">WEAPONS</div><div class="sgrid">';
@@ -884,6 +945,7 @@ function renderShop(){
   h += '</div>';
   $('#shopList').innerHTML = h;
   $('#shopList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+  $('#shopMath').onclick = openMath;
 }
 function buy(k){
   const seat = shopWho();
@@ -896,6 +958,7 @@ function buy(k){
     sfx('buy'); banner(`${it.icon} ${it.name} on the way!`, 1100); renderShop(); refreshHUD();
     return;
   }
+  absorbMyEarn();
   const t = state.tanks[seat];
   t.coins -= it.price;
   if (WEAPONS[k]){ t.inv[k]++; weapon = k; }
@@ -905,6 +968,122 @@ function buy(k){
   else if (k === 'fuel') t.fuel += 40;
   else if (k === 'teleport') t.inv.teleport++;
   sfx('buy'); pushState(); refreshUI(); renderShop();
+}
+
+/* ---------- MATH BONUS ---------- */
+const MLEVELS = {1:'+− to 20', 2:'+− to 100', 3:'×5 · stories', 4:'×÷10 · big'};
+const MREWARD = {1:10, 2:15, 3:20, 4:25};
+const math = {seat:null, q:null, entry:'', tries:0, streak:0, miss:0, sel:0, lvl:2, lock:false};
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function makeQ(L){
+  const Q = (text, ans, explain, word) => ({text, ans, explain, word:!!word, reward:MREWARD[L]});
+  const add = (a, b) => Q(`${a} + ${b} = ?`, a + b, `${a} + ${b} = ${a + b}`);
+  const sub = (a, b) => Q(`${a} − ${b} = ?`, a - b, `${a} − ${b} = ${a - b}`);
+  const miss = (a, c) => Q(`${a} + ? = ${c}`, c - a, `${c} − ${a} = ${c - a}`);
+  const mul = (a, b) => Q(`${a} × ${b} = ?`, a * b, `${a} × ${b} = ${a * b}`);
+  const div = (b, n) => Q(`${b * n} ÷ ${b} = ?`, n, `${b} × ${n} = ${b * n}`);
+  let a, b, n, p;
+  const kinds = {
+    1: [() => { a = rnd(2, 12); return add(a, rnd(1, 20 - a)); },
+        () => { a = rnd(6, 20); return sub(a, rnd(1, a - 1)); },
+        () => { a = rnd(2, 10); return miss(a, rnd(a + 2, 20)); }],
+    2: [() => { a = rnd(11, 60); return add(a, rnd(10, 99 - a)); },
+        () => { a = rnd(30, 99); return sub(a, rnd(10, a - 5)); },
+        () => { a = rnd(10, 50); return miss(a, rnd(a + 5, 100)); },
+        () => { a = rnd(20, 60); b = rnd(10, 35); return Q(`Your tank has ${a} coins. You win ${b} more. How many coins now?`, a + b, `${a} + ${b} = ${a + b}`, 1); },
+        () => { a = rnd(50, 100); b = rnd(12, 45); return Q(`A tank has ${a} health. It gets hit for ${b}. How much health is left?`, a - b, `${a} − ${b} = ${a - b}`, 1); }],
+    3: [() => mul(rnd(1, 5), rnd(1, 10)),
+        () => { a = rnd(100, 500); return add(a, rnd(20, 99)); },
+        () => { a = rnd(100, 300); return sub(a, rnd(20, 99)); },
+        () => { n = rnd(2, 5); p = rnd(2, 10); return Q(`You buy ${n} shields. Each one costs ${p} coins. How many coins in all?`, n * p, `${n} × ${p} = ${n * p}`, 1); },
+        () => { n = rnd(2, 5); b = rnd(2, 6); return Q(`${n * b} bombs are split into ${n} equal piles. How many bombs in each pile?`, b, `${n} × ${b} = ${n * b}`, 1); }],
+    4: [() => mul(rnd(2, 10), rnd(2, 10)),
+        () => div(rnd(2, 10), rnd(2, 10)),
+        () => { a = rnd(150, 600); return add(a, rnd(120, 399)); },
+        () => { a = rnd(400, 999); return sub(a, rnd(120, a - 60)); },
+        () => { a = rnd(20, 125); return Q(`A Nuke costs 130 coins. You have ${a}. How many more coins do you need?`, 130 - a, `130 − ${a} = ${130 - a}`, 1); },
+        () => { n = rnd(3, 10); p = rnd(3, 10); return Q(`${n} tanks each have ${p} fuel. How much fuel is that in all?`, n * p, `${n} × ${p} = ${n * p}`, 1); }]
+  };
+  return pickOne(kinds[L])();
+}
+const mKey = k => LS + k + '.' + names[math.seat];
+const curLevel = () => math.sel || math.lvl;
+function openMath(){
+  if (!state) return;
+  unlock(); sfx('click');
+  math.seat = shopWho(); closeShop();
+  math.lvl = +(localStorage.getItem(mKey('mlvl')) || 2);
+  math.sel = +(localStorage.getItem(mKey('msel')) || 0);
+  math.streak = 0; math.miss = 0;
+  $('#math').classList.remove('hidden');
+  nextQ();
+}
+function closeMath(){ $('#math').classList.add('hidden'); }
+$('#mathClose').onclick = closeMath;
+$('#mathBtn').onclick = openMath;
+function nextQ(){ math.q = makeQ(curLevel()); math.entry = ''; math.tries = 0; math.lock = false; $('#mFb').textContent = ''; $('#mFb').className = 'mfb'; renderMath(); }
+function renderMath(){
+  if (!state || !math.q) return;
+  $('#mathCoins').textContent = '🪙 ' + availCoins(math.seat);
+  $('#mWho').textContent = online ? '' : 'Earning for ' + names[math.seat];
+  $('#mathLvl').innerHTML = 'Level: ' + [0, 1, 2, 3, 4].map(l =>
+    `<button data-l="${l}" class="${math.sel === l ? 'on' : ''}">${l ? l + ' · ' + MLEVELS[l] : 'Auto (' + math.lvl + ')'}</button>`).join('');
+  $('#mathLvl').querySelectorAll('button').forEach(b => b.onclick = () => {
+    math.sel = +b.dataset.l; localStorage.setItem(mKey('msel'), math.sel); sfx('click'); nextQ(); });
+  const q = $('#mQ'); q.textContent = math.q.text; q.classList.toggle('word', math.q.word);
+  $('#mA').textContent = math.entry || '?';
+  $('#mStreak').textContent = math.streak ? `🔥 ${math.streak} in a row! Every 5 in a row = +20 bonus` : `Right answer = +${math.q.reward} 🪙`;
+}
+$('#mPad').innerHTML = ['7','8','9','4','5','6','1','2','3','⌫','0','✓'].map(k =>
+  `<button data-k="${k}" class="${k === '✓' ? 'ok' : k === '⌫' ? 'del' : ''}">${k}</button>`).join('');
+$('#mPad').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); mathKey(b.dataset.k); }));
+document.addEventListener('keydown', e => {
+  if ($('#math').classList.contains('hidden')) return;
+  if (/^[0-9]$/.test(e.key)) mathKey(e.key);
+  else if (e.key === 'Backspace') mathKey('⌫');
+  else if (e.key === 'Enter') mathKey('✓');
+});
+function mathKey(k){
+  if (math.lock || !math.q) return;
+  unlock();
+  if (k === '⌫'){ math.entry = math.entry.slice(0, -1); sfx('click'); }
+  else if (k === '✓') return checkMath();
+  else if (math.entry.length < 5){ math.entry += k; sfx('click'); }
+  renderMath();
+}
+function checkMath(){
+  if (!math.entry) return;
+  const fb = $('#mFb'), q = math.q;
+  if (+math.entry === q.ans){
+    math.lock = true; math.streak++; math.miss = 0;
+    const bonus = math.streak % 5 === 0 ? 20 : 0;
+    awardCoins(q.reward + bonus);
+    let msg = `✅ Correct! +${q.reward} 🪙` + (bonus ? `  🔥 +${bonus} streak bonus!` : '');
+    if (!math.sel && math.streak % 3 === 0 && math.lvl < 4){ math.lvl++; localStorage.setItem(mKey('mlvl'), math.lvl); msg += '  ⬆ Level up!'; }
+    fb.textContent = msg; fb.className = 'mfb good'; sfx('buy');
+    renderMath(); setTimeout(() => { if (!$('#math').classList.contains('hidden')) nextQ(); }, bonus ? 1700 : 1100);
+  } else {
+    math.tries++;
+    const a = $('#mA'); a.classList.remove('bad'); void a.offsetWidth; a.classList.add('bad'); sfx('nope');
+    if (math.tries < 2){ fb.textContent = '❌ Not quite — try again!'; fb.className = 'mfb bad'; math.entry = ''; renderMath(); }
+    else {
+      math.lock = true; math.streak = 0; math.miss++; renderMath();
+      fb.textContent = `The answer is ${q.ans}.  (${q.explain})`; fb.className = 'mfb bad';
+      if (!math.sel && math.miss >= 2 && math.lvl > 1){ math.lvl--; math.miss = 0; localStorage.setItem(mKey('mlvl'), math.lvl); }
+      setTimeout(() => { if (!$('#math').classList.contains('hidden')) nextQ(); }, 2800);
+    }
+  }
+}
+function awardCoins(amt){
+  const seat = math.seat, t = state.tanks[seat];
+  if (!online){ t.coins += amt; refreshUI(); return; }
+  myDef.earn = (myDef.earn || 0) + amt;
+  if (inTurn(seat) && !anim){
+    absorbMyEarn(); state.ver++;
+    push({['def/' + seat + '/earn']: myDef.earn, state});
+  } else push({['def/' + seat + '/earn']: myDef.earn});
+  refreshUI();
 }
 
 /* ---------- WINNER ---------- */
@@ -968,10 +1147,11 @@ function refreshUI(){
   refreshHUD(); refreshControls();
   let h = '';
   if (mode === 'teleport') h = '✨ Tap where you want to go';
-  else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}… (🛒 Shields &amp; Repair still work)`;
+  else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}… Try 🧠 Math for coins!`;
   else if (state && !anim && !state.winner && state.round === 1 && (state.ver || 0) <= 2) h = 'Tip: drag on the screen to aim';
   $('#hint').innerHTML = h;
   if (!$('#shop').classList.contains('hidden')) renderShop();
+  if (!$('#math').classList.contains('hidden')) $('#mathCoins').textContent = '🪙 ' + availCoins(math.seat);
 }
 const bq = []; let bTimer = null;
 function banner(html, ms = 1400){ bq.push([html, ms]); if (!bTimer) nextBanner(); }

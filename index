@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0b1e">
+<title>Tank Duel</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d0b1e;color:#f5f3ff;overflow:hidden;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;font-weight:700;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+.hidden{display:none!important}
+button{font:inherit;color:#fff;background:#2b2d6e;border:3px solid #000;border-radius:4px;cursor:pointer;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.15);touch-action:none}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 3px 3px 0 rgba(0,0,0,.35)}
+button:disabled{opacity:.4}
+input{font:inherit;font-size:18px;padding:10px;border:3px solid #000;border-radius:4px;background:#f5f3ff;color:#111;width:100%}
+.btn{display:block;width:100%;padding:14px 10px;font-size:18px;letter-spacing:1px}
+.btn.ghost{background:#1e1a40}
+.screen{position:fixed;inset:0}
+
+/* ---------- MENU ---------- */
+#menu,#lobby{overflow:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;padding:20px;
+  background:repeating-linear-gradient(0deg,#0d0b1e 0 3px,#120f29 3px 6px)}
+.logo{font-size:clamp(48px,11vw,96px);line-height:.95;margin:0;text-align:center;color:#ffd23f;
+  text-shadow:4px 4px 0 #c1121f,8px 8px 0 #000;letter-spacing:4px}
+.logo small{display:block;font-size:.22em;color:#9fd3ff;text-shadow:2px 2px 0 #000;letter-spacing:3px;margin-top:14px}
+.panel{width:min(380px,100%);display:flex;flex-direction:column;gap:10px;background:#1e1a40;border:3px solid #000;
+  padding:16px;border-radius:6px;box-shadow:6px 6px 0 #000}
+.panel label{font-size:13px;color:#c9c3ff;display:flex;flex-direction:column;gap:4px}
+.panel hr{border:0;border-top:3px dashed #3b3570;width:100%;margin:4px 0}
+.joinrow{display:flex;gap:8px}
+.joinrow input{text-transform:uppercase;text-align:center;letter-spacing:6px;font-size:22px}
+.joinrow button{width:110px}
+#localBtn{background:#2e7d32}
+#createBtn{background:#1d5fa8}
+#menuMsg{min-height:20px;color:#ffd23f;font-size:14px;text-align:center}
+details{font-size:13px;color:#c9c3ff}
+details summary{cursor:pointer;padding:6px 0}
+details input{font-size:13px;margin:6px 0}
+details button{padding:8px 14px}
+#lobby .code{font-size:clamp(56px,14vw,110px);letter-spacing:12px;color:#ffd23f;text-shadow:4px 4px 0 #000;text-align:center}
+#lobby p{text-align:center;color:#c9c3ff;max-width:420px;margin:6px auto}
+.blink{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+
+/* ---------- GAME ---------- */
+#game{display:flex;flex-direction:column;background:#000}
+#stageWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#stage{position:relative;--u:1}
+#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(var(--u)*4px) calc(var(--u)*6px);pointer-events:none;font-size:clamp(11px,calc(var(--u)*8px),20px)}
+.pl{width:31%;background:rgba(13,11,30,.72);border:2px solid #000;border-radius:4px;padding:3px 6px}
+.pl.right{text-align:right}
+.pl .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:2px 2px 0 #000}
+.pl.turn{outline:3px solid #ffd23f}
+.bar{position:relative;height:clamp(8px,calc(var(--u)*6px),16px);background:#3a0d0d;border:2px solid #000;margin:2px 0}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#4ade80}
+.bar b{position:absolute;left:0;top:0;bottom:0;background:#5ee7ff;opacity:.85}
+.pl.right .bar i,.pl.right .bar b{left:auto;right:0}
+.sub{font-size:.85em;color:#ffd23f}
+#mid{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
+#windBox{background:rgba(13,11,30,.72);border:2px solid #000;border-radius:4px;padding:2px 8px;text-align:center;min-width:90px}
+#windBox .t{font-size:.75em;color:#c9c3ff}
+#windv{color:#fff;letter-spacing:1px}
+#roomTag{font-size:.75em;color:#c9c3ff;text-shadow:1px 1px 0 #000}
+#net{font-size:.75em;color:#ffd23f;text-shadow:1px 1px 0 #000}
+.mini{display:flex;gap:4px}
+.mini button{font-size:14px;padding:2px 8px;min-height:30px}
+#banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;
+  background:#ffd23f;color:#111;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:8px 18px;border-radius:4px;
+  font-size:clamp(16px,calc(var(--u)*13px),34px);white-space:nowrap;transition:transform .15s,opacity .15s}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#hint{position:absolute;left:50%;bottom:calc(var(--u)*6px);transform:translateX(-50%);background:rgba(13,11,30,.8);
+  border:2px solid #000;padding:4px 12px;border-radius:4px;font-size:clamp(12px,calc(var(--u)*8px),20px);pointer-events:none;white-space:nowrap}
+#hint:empty{display:none}
+
+#controls{display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:nowrap;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#14112b;border-top:3px solid #000;position:relative}
+.grp{display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#1e1a40;border:2px solid #000;padding:3px 6px;border-radius:4px}
+.lbl{font-size:11px;color:#c9c3ff;letter-spacing:1px;margin-bottom:2px;white-space:nowrap}
+.row{display:flex;gap:5px;align-items:center}
+.ctl{min-width:48px;height:46px;font-size:20px;padding:0 6px}
+.val{min-width:58px;text-align:center;font-size:19px;color:#ffd23f}
+#wpnBtn{height:46px;min-width:128px;font-size:15px;padding:0 8px;background:#6b2d8f}
+#tpBtn{background:#8f2d6b}
+.big{min-width:78px;font-size:17px;padding:0 10px}
+#shopBtn{background:#ffd23f;color:#111}
+#fireBtn{background:#c1121f;font-size:22px;min-width:96px}
+#controls.off .grp,#controls.off .big{opacity:.4;pointer-events:none}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
+.card{background:#1e1a40;border:3px solid #000;box-shadow:6px 6px 0 #000;border-radius:6px;width:min(560px,100%);max-height:100%;overflow:auto;padding:12px}
+.shophead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:20px;margin-bottom:8px}
+#shopCoins{color:#ffd23f}
+#shopClose{width:48px;height:44px;font-size:20px}
+#shopNote{font-size:13px;color:#ffd23f;min-height:16px;margin-bottom:6px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{display:flex;align-items:center;gap:8px;background:#14112b;border:2px solid #000;border-radius:4px;padding:6px}
+.item .ic{font-size:26px;width:34px;text-align:center}
+.item .tx{flex:1;min-width:0}
+.item .tx div:first-child{font-size:15px}
+.item .tx div:last-child{font-size:11px;color:#c9c3ff;font-weight:400}
+.item .own{font-size:11px;color:#9fd3ff}
+.item button{min-width:70px;height:44px;background:#ffd23f;color:#111;font-size:15px}
+.sec{font-size:12px;color:#c9c3ff;margin:8px 0 4px;letter-spacing:2px}
+#winCard .card{text-align:center;width:min(420px,100%)}
+#winTitle{font-size:30px;color:#ffd23f;text-shadow:3px 3px 0 #000;margin:8px 0}
+#winScore{font-size:16px;margin-bottom:14px;color:#c9c3ff}
+#againWait{font-size:14px;color:#c9c3ff;margin:8px 0}
+#winCard .btn{margin-top:8px}
+#againBtn{background:#2e7d32}
+#rotate{position:fixed;inset:0;z-index:50;background:#0d0b1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;text-align:center;padding:20px}
+#rotate .ph{font-size:64px;animation:rot 2s ease-in-out infinite}@keyframes rot{50%{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+
+<!-- ===== MENU ===== -->
+<div id="menu" class="screen">
+  <h1 class="logo">TANK<br>DUEL<small>AIM · FIRE · BOOM</small></h1>
+  <div class="panel">
+    <label>Your name<input id="nameIn" maxlength="12" autocomplete="off"></label>
+    <hr>
+    <button id="localBtn" class="btn">🎮 PLAY ON THIS DEVICE</button>
+    <label>Player 2 name (same device)<input id="name2In" maxlength="12" autocomplete="off"></label>
+    <hr>
+    <button id="createBtn" class="btn">🌐 CREATE ONLINE GAME</button>
+    <div class="joinrow"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="joinBtn">JOIN</button></div>
+    <button id="rejoinBtn" class="btn ghost hidden"></button>
+    <div id="menuMsg"></div>
+    <details><summary>⚙ Firebase setup</summary>
+      <div>Realtime Database URL:</div>
+      <input id="dbIn" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off">
+      <button id="dbSave">Save</button> <span id="dbMsg"></span>
+    </details>
+  </div>
+</div>
+
+<!-- ===== LOBBY ===== -->
+<div id="lobby" class="screen hidden">
+  <div class="panel" style="width:min(460px,100%)">
+    <div style="text-align:center;color:#c9c3ff">ROOM CODE</div>
+    <div class="code" id="lobbyCode">----</div>
+    <p>On the other tablet, tap <b>JOIN</b> and type this code.</p>
+    <p class="blink">Waiting for player 2…</p>
+    <button id="lobbyCancel" class="btn ghost">CANCEL</button>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game" class="screen hidden">
+  <div id="stageWrap">
+    <div id="stage">
+      <canvas id="cv" width="480" height="270"></canvas>
+      <div id="hud">
+        <div class="pl" id="hp1"><div class="nm"></div><div class="bar"><i></i><b></b></div><div class="sub"></div></div>
+        <div id="mid">
+          <div id="windBox"><div class="t">WIND</div><div id="windv">CALM</div></div>
+          <div class="mini"><button id="muteBtn">🔊</button><button id="quitBtn">✕</button></div>
+          <div id="roomTag"></div><div id="net"></div>
+        </div>
+        <div class="pl right" id="hp2"><div class="nm"></div><div class="bar"><i></i><b></b></div><div class="sub"></div></div>
+      </div>
+      <div id="banner"></div>
+      <div id="hint"></div>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="grp"><div class="lbl">AIM</div><div class="row">
+      <button class="ctl" data-hold="angL">◀</button><span class="val" id="angv">45°</span><button class="ctl" data-hold="angR">▶</button></div></div>
+    <div class="grp"><div class="lbl">POWER</div><div class="row">
+      <button class="ctl" data-hold="powD">−</button><span class="val" id="powv">60</span><button class="ctl" data-hold="powU">+</button></div></div>
+    <div class="grp"><div class="lbl">WEAPON</div><button id="wpnBtn">● Shell ∞</button></div>
+    <div class="grp"><div class="lbl">DRIVE <span id="fuelv">⛽30</span></div><div class="row">
+      <button class="ctl" data-hold="movL">◀</button><button class="ctl" data-hold="movR">▶</button><button class="ctl hidden" id="tpBtn">✨</button></div></div>
+    <button id="shopBtn" class="big">🛒<br>SHOP</button>
+    <button id="fireBtn" class="big">FIRE!</button>
+  </div>
+</div>
+
+<!-- ===== SHOP ===== -->
+<div id="shop" class="modal hidden"><div class="card">
+  <div class="shophead"><span>🛒 SHOP</span><span id="shopCoins">🪙 0</span><button id="shopClose">✕</button></div>
+  <div id="shopNote"></div>
+  <div id="shopList"></div>
+</div></div>
+
+<!-- ===== WINNER ===== -->
+<div id="winCard" class="modal hidden"><div class="card">
+  <div id="winTitle"></div><div id="winScore"></div>
+  <button id="againBtn" class="btn">▶ PLAY AGAIN</button>
+  <div id="againWait"></div>
+  <button id="menuBtn2" class="btn ghost">MENU</button>
+</div></div>
+
+<div id="rotate" class="hidden"><div class="ph">📱</div><div>Turn your tablet sideways</div></div>
+
+<script>
+'use strict';
+/* ============================================================
+   TANK DUEL — single file, no build, no CDN.
+   Online play uses the Firebase Realtime Database REST API
+   (fetch + EventSource streaming), so no SDK is needed.
+   Paste your database URL here to skip the in-game setup:
+   ============================================================ */
+const DEFAULT_DB_URL = 'https://pocket-tanks-a29a9-default-rtdb.firebaseio.com';
+
+const W = 480, H = 270;
+const LS = 'tankduel.';
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const other = s => s === 'p1' ? 'p2' : 'p1';
+const clampX = x => Math.max(0, Math.min(W - 1, Math.round(x)));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const WEAPONS = {
+  shell:   {name:'Shell',     icon:'●', r:11, dmg:30, price:0,  desc:'Basic shot. Never runs out.'},
+  triple:  {name:'Triple',    icon:'⁂', r:9,  dmg:20, price:40, desc:'Three shells at once!'},
+  bouncer: {name:'Bouncer',   icon:'◎', r:13, dmg:35, price:35, desc:'Bounces 3 times, then BOOM.'},
+  mega:    {name:'Mega Bomb', icon:'✹', r:26, dmg:55, price:70, desc:'A HUGE blast.'}
+};
+const WEAPON_ORDER = ['shell','triple','bouncer','mega'];
+const ITEMS = {
+  shield:   {name:'Shield',   icon:'🛡️', price:45, desc:'Blocks 40 damage.'},
+  repair:   {name:'Repair',   icon:'🔧', price:40, desc:'Heal 35 health now.'},
+  fuel:     {name:'Fuel',     icon:'⛽', price:20, desc:'+40 fuel to drive.'},
+  teleport: {name:'Teleport', icon:'✨', price:50, desc:'Jump anywhere once.'}
+};
+const INV0 = {triple:0, bouncer:0, mega:0, teleport:0};
+const COL = {
+  p1:{main:'#3ea0ff', light:'#a8dcff', dark:'#1d5fa8', css:'#7cc4ff'},
+  p2:{main:'#ff4d4d', light:'#ffb0b0', dark:'#a82020', css:'#ff8a8a'}
+};
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16);
+
+/* ---------- seeded RNG ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const randWind = () => Math.round(Math.random() * 10 - 5);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+function genGround(seed){
+  const r = mulberry32(seed), waves = [];
+  for (let i = 0; i < 5; i++) waves.push({a:(10 + r()*26)/(1 + i*.8), f:(.5 + r()*1.3)*(1 + i), p:r()*6.2832});
+  const base = 165 + r()*25, hill = r() < .65, hh = 30 + r()*40;
+  const g = [];
+  for (let x = 0; x < W; x++){
+    let y = base;
+    for (const w of waves) y += w.a * Math.sin(w.f * x / W * 6.2832 + w.p);
+    if (hill) y -= hh * Math.exp(-(((x - W/2) / 55) ** 2));
+    g.push(Math.round(Math.max(80, Math.min(H - 25, y))));
+  }
+  return g;
+}
+function pad(g, x){ const h = g[x]; for (let i = -9; i <= 9; i++) if (g[x+i] !== undefined) g[x+i] = h; }
+
+function newRound(prev){
+  const seed = (Math.random() * 2147483647) | 0;
+  const ground = genGround(seed);
+  const x1 = 30 + Math.floor(Math.random()*50), x2 = W - 30 - Math.floor(Math.random()*50);
+  pad(ground, x1); pad(ground, x2);
+  const mk = (x, ang, pt) => ({x, hp:100, shield:0, fuel:30, coins: pt ? pt.coins : 60,
+    inv: Object.assign({}, INV0, pt ? pt.inv : {}), angle:ang, power:60, last:null});
+  return {
+    seed, ver: prev ? prev.ver + 1 : 1, round: prev ? prev.round + 1 : 1, ground, wind: randWind(),
+    turn: prev ? (prev.winner === 'p1' ? 'p2' : 'p1') : 'p1', winner:null,
+    wins: prev ? Object.assign({p1:0,p2:0}, prev.wins) : {p1:0,p2:0},
+    tanks: {p1: mk(x1, 45, prev && prev.tanks.p1), p2: mk(x2, 135, prev && prev.tanks.p2)}
+  };
+}
+
+// Firebase drops nulls / empty arrays — put defaults back.
+function norm(s){
+  s.wins = Object.assign({p1:0,p2:0}, s.wins || {});
+  s.winner = s.winner || null;
+  s.wind = s.wind || 0;
+  if (!Array.isArray(s.ground)) s.ground = Object.keys(s.ground).sort((a,b)=>a-b).map(k => s.ground[k]);
+  for (const k of ['p1','p2']){
+    const t = s.tanks[k];
+    t.inv = Object.assign({}, INV0, t.inv || {});
+    t.hp = t.hp || 0; t.shield = t.shield || 0; t.fuel = t.fuel || 0; t.coins = t.coins || 0;
+    t.angle = t.angle || 0; t.last = t.last || null;
+  }
+  return s;
+}
+function normShot(sh){
+  sh.paths = (sh.paths || []).map(p => p || []);
+  sh.explosions = sh.explosions || []; sh.hits = sh.hits || []; sh.bounces = sh.bounces || [];
+  sh.dealt = sh.dealt || 0;
+  return sh;
+}
+
+// Dig a circle out of the height-map; dirt above it falls down.
+function carve(g, cx, cy, r){
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++){
+    const dx = x - cx; if (dx*dx > r*r) continue;
+    const dy = Math.sqrt(r*r - dx*dx), top = cy - dy, bot = cy + dy;
+    const ov = bot - Math.max(top, g[x]);
+    if (ov > 0) g[x] = Math.min(H - 3, Math.round(g[x] + ov));
+  }
+}
+
+/* Shooter's device runs the physics once and records the result.
+   The other device just replays the recorded path — no drift. */
+function simulateShot(st, seat, wk){
+  const s = clone(st), me = s.tanks[seat], ground = s.ground, w = WEAPONS[wk];
+  if (wk !== 'shell') me.inv[wk] = Math.max(0, me.inv[wk] - 1);
+  const pre = {x:me.x, angle:me.angle, power:me.power, weapon:wk};
+  const gy = ground[clampX(me.x)], v = me.power * 3.6;
+  const angs = wk === 'triple' ? [me.angle - 6, me.angle, me.angle + 6] : [me.angle];
+  const projs = angs.map(a => { const r = a * Math.PI / 180, ox = me.x + Math.cos(r)*9, oy = gy - 8 - Math.sin(r)*9;
+    return {x:ox, y:oy, vx:Math.cos(r)*v, vy:-Math.sin(r)*v, alive:true, b:0, path:[Math.round(ox), Math.round(oy)]}; });
+  const explosions = [], hits = [], bounces = [];
+  let dealt = 0, step = 0, impact = null;
+  const G = 150, WA = s.wind * 6, DT = 1/120, SAMP = 4;
+
+  const boom = (x, y, f) => {
+    explosions.push({x:Math.round(x), y:Math.round(y), r:w.r, f});
+    const e = explosions.length - 1;
+    if (!impact) impact = [Math.round(x), Math.round(y)];
+    for (const k of ['p1','p2']){
+      const t = s.tanks[k]; if (t.hp <= 0) continue;
+      const cy = ground[clampX(t.x)] - 4, d = Math.hypot(x - t.x, y - cy), reach = w.r + 6;
+      if (d < reach){
+        let dmg = Math.round(w.dmg * (1 - .6 * d / reach));
+        const ab = Math.min(t.shield, dmg); t.shield -= ab; dmg -= ab;
+        t.hp = Math.max(0, t.hp - dmg);
+        hits.push({k, dmg, ab, e});
+        if (k !== seat) dealt += dmg;
+      }
+    }
+    carve(ground, x, y, w.r);
+  };
+
+  while (projs.some(p => p.alive) && step < 2400){
+    step++;
+    const f = Math.ceil(step / SAMP);
+    for (const p of projs){
+      if (!p.alive) continue;
+      p.vx += WA*DT; p.vy += G*DT; p.x += p.vx*DT; p.y += p.vy*DT;
+      let hit = null;
+      if (p.x < -30 || p.x > W + 30 || p.y > H + 10){
+        p.alive = false;
+        if (!impact) impact = [clampX(p.x), Math.min(H - 4, ground[clampX(p.x)])];
+      } else {
+        for (const k of ['p1','p2']){
+          const t = s.tanks[k]; if (t.hp <= 0 || (k === seat && step < 15)) continue;
+          const cy = ground[clampX(t.x)] - 4;
+          if (Math.abs(p.x - t.x) <= 7 && Math.abs(p.y - cy) <= 5){ hit = 'tank'; break; }
+        }
+        if (!hit && p.x >= 0 && p.x < W && p.y >= ground[Math.floor(p.x)]) hit = 'ground';
+      }
+      if (hit){
+        if (wk === 'bouncer' && hit === 'ground' && p.b < 3 && Math.abs(p.vy) > 25){
+          p.b++; p.y = ground[Math.floor(p.x)] - 1; p.vy = -Math.abs(p.vy) * .6; p.vx *= .85;
+          bounces.push(f);
+        } else { p.alive = false; boom(p.x, Math.min(p.y, H - 1), f); }
+      }
+      if (!p.alive || step % SAMP === 0) p.path.push(Math.round(p.x), Math.round(p.y));
+    }
+  }
+
+  me.coins += 5 + dealt;
+  me.last = impact;
+  const d1 = s.tanks.p1.hp <= 0, d2 = s.tanks.p2.hp <= 0;
+  if (d1 || d2){
+    s.winner = d1 && d2 ? 'draw' : (d1 ? 'p2' : 'p1');
+    if (s.winner !== 'draw'){ s.wins[s.winner]++; s.tanks[s.winner].coins += 40; s.tanks[other(s.winner)].coins += 20; }
+  }
+  s.turn = other(seat); s.wind = randWind(); s.ver = st.ver + 1;
+  const frames = Math.max(...projs.map(p => p.path.length / 2));
+  return {by:seat, pre, paths:projs.map(p => p.path), explosions, hits, bounces, dealt, frames, stateAfter:s};
+}
+
+/* ============================================================
+   APP STATE
+   ============================================================ */
+let state = null, view = null, anim = null, screen = 'menu';
+let online = false, mySeat = null, roomCode = null, roomUrl = null, es = null, mirror = null, seenShotId = null;
+let weapon = 'shell', mode = null, dragPt = null, moved = false;
+let names = {p1:'Blue', p2:'Red'};
+const fx = {parts:[], booms:[], texts:[], shake:0};
+
+const cv = $('#cv'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const groundCv = document.createElement('canvas'); groundCv.width = W; groundCv.height = H;
+const gctx = groundCv.getContext('2d');
+let skyCv = null, skySeed = null, groundDirty = true;
+
+const S = () => view || state;
+const myTurn = () => !!state && !state.winner && (!online || state.turn === mySeat);
+const canAct = () => !anim && myTurn();
+
+/* ============================================================
+   SOUND (WebAudio blips — no files)
+   ============================================================ */
+let AC = null, muted = localStorage.getItem(LS + 'mute') === '1';
+function unlock(){
+  if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f1, f2, dur, type = 'square', vol = .07, delay = 0){
+  if (!AC || muted) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+}
+function noise(dur, vol = .3, freq = 800){
+  if (!AC || muted) return;
+  const n = (AC.sampleRate * dur) | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * (1 - i/n) ** 2;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+}
+function sfx(k, big){
+  switch(k){
+    case 'fire': tone(520, 90, .18); noise(.12, .12, 2000); break;
+    case 'boom': noise(big ? .9 : .5, big ? .6 : .4, big ? 450 : 900); tone(120, 40, .3, 'triangle', .15); break;
+    case 'bounce': tone(300, 520, .07, 'square', .05); break;
+    case 'buy': tone(660, 660, .06); tone(990, 990, .1, 'square', .07, .07); break;
+    case 'tp': tone(200, 1600, .3, 'sine', .1); break;
+    case 'win': [523,659,784,1047].forEach((f,i) => tone(f, f, .16, 'square', .07, i*.13)); break;
+    case 'turn': tone(440, 880, .08, 'square', .05); break;
+    case 'click': tone(800, 800, .02, 'square', .03); break;
+    case 'drive': tone(70, 60, .04, 'square', .03); break;
+    case 'nope': tone(200, 120, .15, 'square', .06); break;
+  }
+}
+
+/* ============================================================
+   FIREBASE (REST + EventSource)
+   ============================================================ */
+function getDb(){
+  let u = (localStorage.getItem(LS + 'db') || DEFAULT_DB_URL || '').trim();
+  return u.replace(/\.json$/, '').replace(/\/+$/, '');
+}
+let writeQ = Promise.resolve();
+function push(obj){
+  if (!online) return;
+  const body = JSON.stringify(obj);
+  writeQ = writeQ
+    .then(() => fetch(roomUrl + '.json', {method:'PATCH', body}))
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); setNet(''); })
+    .catch(e => setNet('⚠ Save failed (' + e.message + ')'));
+}
+function pushState(){ state.ver++; push({state}); }
+
+function applyAt(root, path, data){
+  const parts = path.split('/').filter(Boolean);
+  if (!parts.length) return data;
+  if (root === null || typeof root !== 'object') root = {};
+  let o = root;
+  for (let i = 0; i < parts.length - 1; i++){
+    const p = parts[i];
+    if (o[p] === null || typeof o[p] !== 'object') o[p] = {};
+    o = o[p];
+  }
+  const last = parts[parts.length - 1];
+  if (data === null) delete o[last]; else o[last] = data;
+  return root;
+}
+function connect(){
+  if (es) es.close();
+  mirror = null;
+  es = new EventSource(roomUrl + '.json');
+  es.addEventListener('put', e => { const d = JSON.parse(e.data); mirror = applyAt(mirror, d.path, d.data); onRoom(); });
+  es.addEventListener('patch', e => {
+    const d = JSON.parse(e.data), base = d.path === '/' ? '' : d.path;
+    for (const k in d.data) mirror = applyAt(mirror, base + '/' + k, d.data[k]);
+    onRoom();
+  });
+  es.addEventListener('cancel', () => setNet('⚠ Database said no — check rules'));
+  es.onopen = () => setNet('');
+  es.onerror = () => setNet('⚠ Reconnecting…');
+}
+function disconnect(){ if (es) es.close(); es = null; online = false; mirror = null; }
+
+function onRoom(){
+  const room = mirror;
+  if (!room){ if (screen === 'lobby' || screen === 'game') setNet('⚠ Room was deleted'); return; }
+  if (room.players){ names.p1 = room.players.p1 || 'Blue'; names.p2 = room.players.p2 || '???'; }
+  if (!state && room.state){
+    state = norm(clone(room.state));
+    seenShotId = room.shot ? room.shot.id : null;
+    groundDirty = true;
+  }
+  if (screen !== 'game' && state && room.players && room.players.p2){ enterGame(); return; }
+  if (screen !== 'game') return;
+
+  const shot = room.shot;
+  if (shot && shot.id !== seenShotId){
+    seenShotId = shot.id;
+    if (shot.by !== mySeat && !anim){ playShot(normShot(clone(shot))); return; }
+  }
+  if (!anim && room.state && room.state.ver > state.ver){
+    const newRoundStarted = room.state.seed !== state.seed;
+    state = norm(clone(room.state)); groundDirty = true;
+    if (state.winner) showWinner();
+    else { hideWinner(); if (newRoundStarted){ resetFx(); banner(turnText()); } }
+  }
+  refreshUI();
+}
+
+/* ============================================================
+   MENU / LOBBY
+   ============================================================ */
+const nameIn = $('#nameIn'), name2In = $('#name2In'), codeIn = $('#codeIn'), dbIn = $('#dbIn');
+nameIn.value = localStorage.getItem(LS + 'name') || '';
+name2In.value = localStorage.getItem(LS + 'name2') || '';
+dbIn.value = getDb();
+const menuMsg = t => $('#menuMsg').textContent = t;
+function getName(inp, fallback){
+  const n = (inp.value || '').trim().slice(0, 12) || fallback;
+  localStorage.setItem(LS + (inp === nameIn ? 'name' : 'name2'), n);
+  return n;
+}
+function showScreen(id){
+  screen = id;
+  for (const s of ['menu','lobby','game']) $('#' + s).classList.toggle('hidden', s !== id);
+  if (id !== 'game'){ $('#rotate').classList.add('hidden'); hideWinner(); closeShop(); }
+  if (id === 'menu') refreshRejoin();
+  resize();
+}
+function refreshRejoin(){
+  const c = localStorage.getItem(LS + 'lastRoom'), b = $('#rejoinBtn');
+  b.classList.toggle('hidden', !c || !getDb());
+  if (c) b.textContent = '↩ REJOIN GAME ' + c;
+}
+$('#dbSave').onclick = () => {
+  const v = dbIn.value.trim();
+  if (v && !/^https:\/\/.+/.test(v)){ $('#dbMsg').textContent = 'Must start with https://'; return; }
+  localStorage.setItem(LS + 'db', v); $('#dbMsg').textContent = '✓ Saved'; refreshRejoin();
+};
+$('#localBtn').onclick = () => {
+  unlock(); disconnect();
+  names = {p1:getName(nameIn, 'Player 1'), p2:getName(name2In, 'Player 2')};
+  mySeat = null; state = newRound(null); resetFx(); enterGame();
+};
+function genCode(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random()*A.length)]; return c; }
+function setOnline(code, url, seat){
+  online = true; roomCode = code; roomUrl = url; mySeat = seat; state = null; view = null; anim = null; seenShotId = null;
+  localStorage.setItem(LS + 'seat.' + code, seat); localStorage.setItem(LS + 'lastRoom', code);
+  resetFx();
+}
+$('#createBtn').onclick = async () => {
+  unlock();
+  const db = getDb(); if (!db){ menuMsg('Add your Firebase URL first (⚙ below).'); return; }
+  const name = getName(nameIn, 'Player 1');
+  menuMsg('Creating…');
+  try {
+    let code, url;
+    for (let i = 0; i < 5; i++){
+      code = genCode(); url = `${db}/tankduel/rooms/${code}`;
+      const ex = await (await fetch(url + '/players.json')).json();
+      if (!ex) break;
+    }
+    const st = newRound(null);
+    const r = await fetch(url + '.json', {method:'PUT', body:JSON.stringify({players:{p1:name}, state:st, created:{'.sv':'timestamp'}})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    setOnline(code, url, 'p1');
+    $('#lobbyCode').textContent = code; showScreen('lobby'); menuMsg('');
+    connect();
+  } catch(e){ menuMsg('Could not reach Firebase (' + e.message + '). Check the URL and rules.'); }
+};
+async function joinRoom(code){
+  unlock();
+  code = (code || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4){ menuMsg('Type the 4-letter code.'); return; }
+  const db = getDb(); if (!db){ menuMsg('Add your Firebase URL first (⚙ below).'); return; }
+  const url = `${db}/tankduel/rooms/${code}`, name = getName(nameIn, 'Player 2');
+  menuMsg('Joining…');
+  try {
+    const room = await (await fetch(url + '.json')).json();
+    if (!room || !room.players){ menuMsg('No game found with code ' + code + '.'); return; }
+    let seat = localStorage.getItem(LS + 'seat.' + code);
+    if (!seat){
+      if (!room.players.p2){
+        seat = 'p2';
+        const r = await fetch(url + '.json', {method:'PATCH', body:JSON.stringify({'players/p2':name})});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      } else if (room.players.p2 === name) seat = 'p2';
+      else if (room.players.p1 === name) seat = 'p1';
+      else { menuMsg('That game already has 2 players.'); return; }
+    }
+    setOnline(code, url, seat); connect(); menuMsg('Connecting…');
+  } catch(e){ menuMsg('Could not reach Firebase (' + e.message + ').'); }
+}
+$('#joinBtn').onclick = () => joinRoom(codeIn.value);
+codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(codeIn.value); });
+$('#rejoinBtn').onclick = () => joinRoom(localStorage.getItem(LS + 'lastRoom'));
+$('#lobbyCancel').onclick = () => { disconnect(); showScreen('menu'); };
+
+function enterGame(){
+  menuMsg('');
+  showScreen('game'); groundDirty = true; weapon = 'shell'; mode = null;
+  $('#roomTag').textContent = online ? 'ROOM ' + roomCode : '';
+  refreshUI();
+  if (state.winner) showWinner(); else { hideWinner(); banner(turnText()); }
+}
+function quitToMenu(){ disconnect(); anim = null; view = null; state = null; showScreen('menu'); }
+$('#quitBtn').onclick = () => { if (confirm('Leave this game?')) quitToMenu(); };
+$('#menuBtn2').onclick = quitToMenu;
+$('#muteBtn').onclick = () => { muted = !muted; localStorage.setItem(LS + 'mute', muted ? '1' : '0'); $('#muteBtn').textContent = muted ? '🔇' : '🔊'; };
+$('#muteBtn').textContent = muted ? '🔇' : '🔊';
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+function doAct(a, n = 1){
+  if (!canAct()) return;
+  const t = state.tanks[state.turn];
+  if (a === 'angL') t.angle = Math.min(180, t.angle + n);
+  if (a === 'angR') t.angle = Math.max(0, t.angle - n);
+  if (a === 'powU') t.power = Math.min(100, t.power + n);
+  if (a === 'powD') t.power = Math.max(5, t.power - n);
+  if (a === 'movL' || a === 'movR'){
+    const dir = a === 'movL' ? -1 : 1, o = state.tanks[other(state.turn)];
+    let ok = false;
+    for (let i = 0; i < n; i++){
+      if (t.fuel <= 0) break;
+      const nx = t.x + dir;
+      if (nx < 8 || nx > W - 8 || Math.abs(nx - o.x) < 16) break;
+      if (state.ground[nx] < state.ground[t.x] - 5) break; // too steep
+      t.x = nx; t.fuel--; ok = true; moved = true;
+    }
+    if (ok && Math.random() < .5) sfx('drive');
+    if (!ok && n === 1) sfx('nope');
+  }
+  refreshControls(); refreshHUD();
+}
+function commitMove(){ if (moved){ moved = false; if (myTurn()) pushState(); } }
+
+document.querySelectorAll('[data-hold]').forEach(b => {
+  let tm = null, iv = null;
+  const act = b.dataset.hold;
+  const stop = () => { clearTimeout(tm); clearInterval(iv); tm = iv = null; if (act.startsWith('mov')) commitMove(); };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); unlock(); stop();
+    doAct(act); if (!act.startsWith('mov')) sfx('click');
+    let n = 0;
+    tm = setTimeout(() => { iv = setInterval(() => { n++; doAct(act, act.startsWith('mov') ? 1 : (n > 15 ? 3 : 1)); }, act.startsWith('mov') ? 30 : 60); }, 250);
+    try { b.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  b.addEventListener('pointerup', stop);
+  b.addEventListener('pointercancel', stop);
+  b.addEventListener('lostpointercapture', stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+$('#wpnBtn').onclick = () => {
+  if (!canAct()) return;
+  unlock(); sfx('click');
+  const t = state.tanks[state.turn];
+  const avail = WEAPON_ORDER.filter(k => k === 'shell' || t.inv[k] > 0);
+  weapon = avail[(avail.indexOf(weapon) + 1) % avail.length];
+  refreshControls();
+};
+$('#tpBtn').onclick = () => {
+  if (!canAct()) return;
+  unlock(); sfx('click');
+  mode = mode === 'teleport' ? null : 'teleport';
+  refreshUI();
+};
+$('#fireBtn').onclick = () => { unlock(); fire(); };
+
+function toWorld(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width * W, y:(e.clientY - r.top) / r.height * H}; }
+function aimTo(p){
+  const t = state.tanks[state.turn], gy = state.ground[clampX(t.x)];
+  const dx = p.x - t.x, dy = (gy - 8) - p.y;
+  let a = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (a < 0) a = dx >= 0 ? 0 : 180;
+  t.angle = Math.round(a);
+  t.power = Math.max(5, Math.min(100, Math.round(Math.hypot(dx, dy) / 1.2)));
+  dragPt = p; refreshControls();
+}
+cv.addEventListener('pointerdown', e => {
+  unlock();
+  if (!canAct()) return;
+  const p = toWorld(e);
+  if (mode === 'teleport'){ doTeleport(p.x); return; }
+  aimTo(p);
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+});
+cv.addEventListener('pointermove', e => { if (dragPt && canAct()) aimTo(toWorld(e)); });
+const endDrag = () => { dragPt = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+function doTeleport(x){
+  const t = state.tanks[state.turn], o = state.tanks[other(state.turn)];
+  x = Math.round(Math.max(10, Math.min(W - 10, x)));
+  if (Math.abs(x - o.x) < 22){ sfx('nope'); banner('Too close!', 900); return; }
+  sparkle(t.x, state.ground[clampX(t.x)] - 5);
+  t.x = x; t.inv.teleport = Math.max(0, t.inv.teleport - 1); mode = null;
+  sparkle(t.x, state.ground[clampX(t.x)] - 5);
+  sfx('tp'); pushState(); refreshUI();
+}
+
+function fire(){
+  if (!canAct()) return;
+  const seat = state.turn, t = state.tanks[seat];
+  if (weapon !== 'shell' && !(t.inv[weapon] > 0)) weapon = 'shell';
+  mode = null; dragPt = null; moved = false;
+  const shot = simulateShot(state, seat, weapon);
+  shot.id = uid(); shot.stateAfter.shotId = shot.id;
+  seenShotId = shot.id;
+  if (online) push({shot, state:shot.stateAfter});
+  playShot(shot);
+}
+
+/* ---------- SHOP ---------- */
+function openShop(){ unlock(); sfx('click'); $('#shop').classList.remove('hidden'); renderShop(); }
+function closeShop(){ $('#shop').classList.add('hidden'); }
+$('#shopBtn').onclick = openShop;
+$('#shopClose').onclick = closeShop;
+$('#shop').addEventListener('pointerdown', e => { if (e.target.id === 'shop') closeShop(); });
+function renderShop(){
+  if (!state) return;
+  const seat = online ? mySeat : state.turn, t = state.tanks[seat];
+  $('#shopCoins').textContent = '🪙 ' + t.coins;
+  $('#shopNote').textContent = canAct() ? (online ? '' : names[seat] + ' is shopping') : 'You can buy on your turn.';
+  const row = (k, it, owned) => `<div class="item"><div class="ic">${it.icon}</div><div class="tx"><div>${it.name}</div><div>${it.desc}</div>${owned}</div>
+    <button data-buy="${k}" ${(!canAct() || t.coins < it.price || (k === 'repair' && t.hp >= 100)) ? 'disabled' : ''}>🪙${it.price}</button></div>`;
+  let h = '<div class="sec">BIG WEAPONS</div><div class="sgrid">';
+  for (const k of ['triple','bouncer','mega']) h += row(k, WEAPONS[k], `<div class="own">Have: ${t.inv[k]}</div>`);
+  h += '</div><div class="sec">DEFENSE</div><div class="sgrid">';
+  h += row('shield', ITEMS.shield, `<div class="own">Shield: ${t.shield}</div>`);
+  h += row('repair', ITEMS.repair, `<div class="own">Health: ${t.hp}</div>`);
+  h += '</div><div class="sec">MOVEMENT</div><div class="sgrid">';
+  h += row('fuel', ITEMS.fuel, `<div class="own">Fuel: ${t.fuel}</div>`);
+  h += row('teleport', ITEMS.teleport, `<div class="own">Have: ${t.inv.teleport}</div>`);
+  h += '</div>';
+  $('#shopList').innerHTML = h;
+  $('#shopList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+}
+function buy(k){
+  if (!canAct()) return;
+  const t = state.tanks[state.turn], it = WEAPONS[k] || ITEMS[k];
+  if (t.coins < it.price){ sfx('nope'); return; }
+  if (k === 'repair' && t.hp >= 100) return;
+  t.coins -= it.price;
+  if (WEAPONS[k]){ t.inv[k]++; weapon = k; }
+  else if (k === 'shield') t.shield = Math.min(80, t.shield + 40);
+  else if (k === 'repair') t.hp = Math.min(100, t.hp + 35);
+  else if (k === 'fuel') t.fuel += 40;
+  else if (k === 'teleport') t.inv.teleport++;
+  sfx('buy'); pushState(); refreshUI(); renderShop();
+}
+
+/* ---------- WINNER ---------- */
+function showWinner(){
+  const s = state; if (!s || !s.winner) return;
+  closeShop();
+  bq.length = 0; clearTimeout(bTimer); bTimer = null; $('#banner').classList.remove('show');
+  const wasHidden = $('#winCard').classList.contains('hidden');
+  $('#winCard').classList.remove('hidden');
+  $('#winTitle').innerHTML = s.winner === 'draw' ? '💥 DRAW! 💥' : '🏆 ' + esc(names[s.winner]) + ' WINS!';
+  $('#winScore').innerHTML = `<span style="color:${COL.p1.css}">${esc(names.p1)}</span> ${s.wins.p1} – ${s.wins.p2} <span style="color:${COL.p2.css}">${esc(names.p2)}</span>`;
+  const starter = s.winner === 'draw' ? 'p1' : other(s.winner);
+  const can = !online || mySeat === starter;
+  $('#againBtn').classList.toggle('hidden', !can);
+  $('#againWait').textContent = can ? (online ? 'Coins and power-ups carry over!' : '') : `Waiting for ${names[starter]} to start the next round…`;
+  if (wasHidden) sfx('win');
+}
+function hideWinner(){ $('#winCard').classList.add('hidden'); }
+$('#againBtn').onclick = () => {
+  unlock();
+  state = newRound(state); groundDirty = true; resetFx(); hideWinner();
+  if (online) push({state});
+  refreshUI(); banner(turnText());
+};
+
+/* ============================================================
+   UI REFRESH
+   ============================================================ */
+function turnText(){
+  if (!state) return '';
+  if (online) return state.turn === mySeat ? 'YOUR TURN!' : esc(names[state.turn]) + "'s turn";
+  return esc(names[state.turn]) + "'s turn!";
+}
+function setNet(t){ $('#net').textContent = t; }
+function refreshHUD(){
+  const s = S(); if (!s) return;
+  for (const k of ['p1','p2']){
+    const t = s.tanks[k], el = $('#h' + k);
+    el.querySelector('.nm').innerHTML = `<span style="color:${COL[k].css}">${esc(names[k])}</span>${online && k === mySeat ? ' (you)' : ''}`;
+    el.querySelector('i').style.width = Math.max(0, t.hp) + '%';
+    el.querySelector('b').style.width = Math.min(100, t.shield) + '%';
+    el.querySelector('.sub').textContent = `❤${t.hp}${t.shield ? ' 🛡' + t.shield : ''} 🪙${t.coins}`;
+    el.classList.toggle('turn', !anim && !s.winner && s.turn === k);
+  }
+  const w = s.wind;
+  $('#windv').textContent = w === 0 ? 'CALM' : (w < 0 ? '◀'.repeat(-w) : '▶'.repeat(w));
+}
+function refreshControls(){
+  if (!state) return;
+  const s = S(), seat = online ? mySeat : state.turn, t = s.tanks[seat];
+  const elev = t.angle <= 90 ? t.angle : 180 - t.angle;
+  $('#angv').textContent = (t.angle <= 90 ? '↗' : '↖') + elev + '°';
+  $('#powv').textContent = t.power;
+  $('#fuelv').textContent = '⛽' + t.fuel;
+  if (weapon !== 'shell' && !(t.inv[weapon] > 0)) weapon = 'shell';
+  const wp = WEAPONS[weapon];
+  $('#wpnBtn').textContent = `${wp.icon} ${wp.name} ${weapon === 'shell' ? '∞' : '×' + t.inv[weapon]}`;
+  $('#tpBtn').classList.toggle('hidden', !(t.inv.teleport > 0));
+  $('#tpBtn').textContent = mode === 'teleport' ? '✕' : '✨';
+  $('#controls').classList.toggle('off', !canAct());
+}
+function refreshUI(){
+  refreshHUD(); refreshControls();
+  let h = '';
+  if (mode === 'teleport') h = '✨ Tap where you want to go';
+  else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}…`;
+  else if (state && !anim && !state.winner && state.round === 1 && (state.ver || 0) <= 2) h = 'Tip: drag on the screen to aim';
+  $('#hint').innerHTML = h;
+  if (!$('#shop').classList.contains('hidden')) renderShop();
+}
+const bq = []; let bTimer = null;
+function banner(html, ms = 1400){ bq.push([html, ms]); if (!bTimer) nextBanner(); }
+function nextBanner(){
+  const b = $('#banner'), it = bq.shift();
+  if (!it){ b.classList.remove('show'); bTimer = null; return; }
+  b.innerHTML = it[0]; b.classList.add('show');
+  bTimer = setTimeout(nextBanner, it[1]);
+}
+
+/* ============================================================
+   SHOT PLAYBACK
+   ============================================================ */
+const SPEED = 1.7; // recorded samples are 30/sec
+function playShot(shot){
+  const v = clone(state), t = v.tanks[shot.by];
+  t.x = shot.pre.x; t.angle = shot.pre.angle; t.power = shot.pre.power;
+  if (shot.pre.weapon !== 'shell') t.inv[shot.pre.weapon] = Math.max(0, (t.inv[shot.pre.weapon] || 0) - 1);
+  view = v; anim = {shot, f:0, done:{}, bdone:0, end:shot.frames + 22};
+  groundDirty = true; closeShop(); mode = null;
+  sfx('fire'); refreshUI();
+}
+function finishShot(){
+  const shot = anim.shot;
+  anim = null; view = null;
+  state = norm(clone(shot.stateAfter)); groundDirty = true;
+  if (online && mirror && mirror.state && mirror.state.ver > state.ver) state = norm(clone(mirror.state));
+  weapon = 'shell';
+  const oppHit = shot.hits.filter(h => h.k !== shot.by).reduce((a, h) => a + h.dmg + h.ab, 0);
+  const selfHit = shot.hits.filter(h => h.k === shot.by).reduce((a, h) => a + h.dmg + h.ab, 0);
+  let msg = oppHit ? `💥 HIT! ${oppHit} damage` : selfHit ? '😬 Oops! Hit yourself' : '💨 Missed!';
+  msg += ` <span style="font-size:.7em">+${5 + shot.dealt}🪙</span>`;
+  refreshUI();
+  if (state.winner){ banner(msg, 1300); setTimeout(() => { if (state && state.winner) showWinner(); }, 1400); }
+  else { banner(msg, 1300); banner(turnText(), 1300); setTimeout(() => sfx('turn'), 1300); }
+}
+function updateAnim(dt){
+  if (!anim) return;
+  anim.f += dt * 30 * SPEED;
+  const sh = anim.shot;
+  sh.explosions.forEach((e, i) => {
+    if (anim.done[i] || e.f > anim.f) return;
+    anim.done[i] = 1;
+    carve(view.ground, e.x, e.y, e.r); groundDirty = true;
+    spawnBoom(e.x, e.y, e.r);
+    sh.hits.filter(hh => hh.e === i).forEach(hh => {
+      const t = view.tanks[hh.k], gy = view.ground[clampX(t.x)];
+      t.shield = Math.max(0, t.shield - hh.ab); t.hp = Math.max(0, t.hp - hh.dmg);
+      if (hh.dmg) addText('-' + hh.dmg, t.x, gy - 18, '#ff5a5a');
+      if (hh.ab) addText('-' + hh.ab, t.x, gy - 30, '#5ee7ff');
+      if (t.hp <= 0) for (let j = 0; j < 30; j++) fx.parts.push({x:t.x, y:gy - 4, vx:(Math.random() - .5) * 160, vy:-Math.random() * 160, life:1 + Math.random(), c:j % 2 ? COL[hh.k].main : '#ffd23f'});
+    });
+    refreshHUD();
+  });
+  while (anim.bdone < sh.bounces.length && sh.bounces[anim.bdone] <= anim.f){ anim.bdone++; sfx('bounce'); }
+  if (anim.f >= anim.end) finishShot();
+}
+
+/* ============================================================
+   EFFECTS
+   ============================================================ */
+function resetFx(){ fx.parts.length = 0; fx.booms.length = 0; fx.texts.length = 0; fx.shake = 0; }
+function spawnBoom(x, y, r){
+  fx.booms.push({x, y, r, t:0});
+  fx.shake = Math.max(fx.shake, r / 5);
+  const n = 12 + r * 1.5;
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * (60 + r * 4);
+    fx.parts.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 40, life:.5 + Math.random() * .8,
+      c: i % 3 === 0 ? '#ffd23f' : (i % 3 === 1 ? '#8b5a2b' : '#5c3a1c')});
+  }
+  sfx('boom', r > 20);
+  if (navigator.vibrate) try { navigator.vibrate(r > 20 ? 120 : 40); } catch(_){}
+}
+function sparkle(x, y){ for (let i = 0; i < 24; i++){ const a = Math.random() * 6.28, sp = 30 + Math.random() * 70; fx.parts.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:.6 + Math.random() * .5, c: i % 2 ? '#ffffff' : '#c77dff', g:0}); } }
+function addText(str, x, y, c){ fx.texts.push({str, x, y, c, t:0}); }
+function updateFx(dt){
+  for (const p of fx.parts){ p.vy += (p.g === 0 ? 0 : 220) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  fx.parts = fx.parts.filter(p => p.life > 0 && p.y < H + 5);
+  for (const b of fx.booms) b.t += dt;
+  fx.booms = fx.booms.filter(b => b.t < .5);
+  for (const t of fx.texts){ t.t += dt; t.y -= 14 * dt; }
+  fx.texts = fx.texts.filter(t => t.t < 1.5);
+  fx.shake = Math.max(0, fx.shake - dt * 18);
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+const hex = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+function buildSky(seed){
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data, r = mulberry32(seed ^ 0x5bd1e995);
+  const bands = ['#140c30','#1f1146','#2c165c','#3e1d70','#552682','#70308c','#8f3c8c','#b04d86','#d0637c'].map(hex);
+  const set = (px, py, c) => { const i = (py * W + px) * 4; d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = 255; };
+  for (let py = 0; py < H; py++){
+    const tt = Math.min(.999, py / (H * .78)) * (bands.length - 1), i = Math.floor(tt), fr = tt - i;
+    for (let px = 0; px < W; px++) set(px, py, BAYER[(py & 3) * 4 + (px & 3)] < fr ? bands[Math.min(i + 1, bands.length - 1)] : bands[i]);
+  }
+  // stars
+  for (let i = 0; i < 90; i++){ const sx = Math.floor(r() * W), sy = Math.floor(r() * H * .45); set(sx, sy, r() < .3 ? [255,226,140] : [235,235,255]); }
+  // striped retro sun
+  const sx = Math.floor(W * (.2 + r() * .6)), sy = Math.floor(H * .5), sr = 26;
+  const sunT = hex('#ffd23f'), sunB = hex('#ff5e7a');
+  for (let py = sy - sr; py <= sy + sr; py++){
+    const rel = (py - (sy - sr)) / (2 * sr);
+    if (rel > .5 && ((py - sy) % 6 + 6) % 6 < Math.floor((rel - .5) * 10)) continue;
+    const half = Math.floor(Math.sqrt(Math.max(0, sr * sr - (py - sy) ** 2)));
+    for (let px = sx - half; px <= sx + half; px++) if (px >= 0 && px < W) set(px, py, BAYER[(py & 3) * 4 + (px & 3)] < rel ? sunB : sunT);
+  }
+  // mountains, two layers
+  const layers = [{base:H * .58, amp:26, col:hex('#2a1850'), f:3}, {base:H * .68, amp:18, col:hex('#1e1240'), f:5}];
+  for (const L of layers){
+    const p1 = r() * 6.28, p2 = r() * 6.28;
+    for (let px = 0; px < W; px++){
+      const top = Math.floor(L.base + L.amp * Math.sin(px / W * L.f * 3.14 + p1) * .6 + L.amp * .4 * Math.sin(px / W * L.f * 7.7 + p2));
+      for (let py = Math.max(0, top); py < H; py++) set(px, py, L.col);
+    }
+  }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+const GC = {g1:hex('#8ef06a'), g2:hex('#4caf50'), d1:hex('#8b5a2b'), d2:hex('#74481f'), e1:hex('#5c3a1c'), e2:hex('#4a2e16'), rock:hex('#2b2b38'), line:hex('#6a4220')};
+function buildGround(g){
+  gctx.clearRect(0, 0, W, H);
+  const img = gctx.createImageData(W, H), d = img.data;
+  for (let x = 0; x < W; x++){
+    const top = g[x];
+    for (let y = top; y < H; y++){
+      const depth = y - top, b = BAYER[(y & 3) * 4 + (x & 3)];
+      let c;
+      if (y >= H - 3) c = GC.rock;
+      else if (depth < 2) c = GC.g1;
+      else if (depth < 4) c = b < .5 ? GC.g2 : GC.d1;
+      else if (depth < 40) c = b < .22 ? GC.d2 : GC.d1;
+      else c = b < .3 ? GC.e2 : GC.e1;
+      if (depth >= 4 && (y + ((x * 5) >> 4)) % 19 === 0) c = GC.line;
+      const i = (y * W + x) * 4; d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = 255;
+    }
+  }
+  gctx.putImageData(img, 0, 0);
+}
+function pcircle(x, y, r){ x = Math.round(x); y = Math.round(y); for (let dy = -r; dy <= r; dy++){ const w = Math.floor(Math.sqrt(r * r - dy * dy)); ctx.fillRect(x - w, y + dy, 2 * w + 1, 1); } }
+function pring(x, y, r){ x = Math.round(x); y = Math.round(y); const n = Math.max(12, r * 6); for (let i = 0; i < n; i++){ const a = i / n * 6.2832; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); } }
+
+const FONT = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001',
+  '5':'111100111001111','6':'111100111101111','7':'111001001001001','8':'111101111101111','9':'111101111001111','-':'000000111000000','+':'000010111010000'};
+function ptext(str, x, y, col, s = 2){
+  const w = str.length * 4 * s - s; let cx = Math.round(x - w / 2); y = Math.round(y);
+  for (const pass of [0, 1]){
+    let px = cx;
+    ctx.fillStyle = pass ? col : '#000';
+    for (const ch of str){
+      const b = FONT[ch];
+      if (b) for (let i = 0; i < 15; i++) if (b[i] === '1'){
+        const X = px + (i % 3) * s, Y = y + Math.floor(i / 3) * s;
+        if (pass) ctx.fillRect(X, Y, s, s); else ctx.fillRect(X - 1, Y - 1, s + 2, s + 2);
+      }
+      px += 4 * s;
+    }
+  }
+}
+
+let time = 0;
+function drawTank(s, k){
+  const t = s.tanks[k], c = COL[k], x = Math.round(t.x), y = s.ground[clampX(x)];
+  const dead = t.hp <= 0;
+  // turret
+  const a = t.angle * Math.PI / 180;
+  ctx.fillStyle = dead ? '#333' : '#d8d8e8';
+  for (let i = 2; i <= 9; i++){ ctx.fillRect(Math.round(x + Math.cos(a) * i), Math.round(y - 8 - Math.sin(a) * i), 2, 2); }
+  // body
+  ctx.fillStyle = dead ? '#2a2a2a' : c.main; ctx.fillRect(x - 6, y - 6, 12, 3); ctx.fillRect(x - 3, y - 9, 6, 3);
+  ctx.fillStyle = dead ? '#3a3a3a' : c.light; ctx.fillRect(x - 6, y - 6, 12, 1); ctx.fillRect(x - 3, y - 9, 6, 1);
+  ctx.fillStyle = dead ? '#1a1a1a' : c.dark; ctx.fillRect(x - 6, y - 4, 12, 1);
+  // treads
+  ctx.fillStyle = '#1a1a22'; ctx.fillRect(x - 7, y - 3, 14, 3);
+  ctx.fillStyle = '#6a6a7a'; for (let i = -6; i <= 6; i += 3) ctx.fillRect(x + i + (Math.floor(time * 8) % 3 === 0 ? 0 : 0), y - 2, 1, 1);
+  // shield bubble
+  if (!dead && t.shield > 0){ ctx.fillStyle = (Math.floor(time * 6) % 2) ? '#5ee7ff' : '#b8f6ff'; pring(x, y - 5, 12); }
+  // smoke when dead
+  if (dead && Math.random() < .3) fx.parts.push({x:x + (Math.random() - .5) * 6, y:y - 8, vx:(Math.random() - .5) * 10, vy:-20, life:.8, c:'#555566', g:0});
+}
+function render(){
+  const s = S(); if (!s || screen !== 'game') return;
+  if (s.seed !== skySeed){ skyCv = buildSky(s.seed); skySeed = s.seed; }
+  if (groundDirty){ buildGround(s.ground); groundDirty = false; }
+  ctx.save();
+  if (fx.shake > 0) ctx.translate(Math.round((Math.random() - .5) * fx.shake), Math.round((Math.random() - .5) * fx.shake));
+  ctx.drawImage(skyCv, 0, 0); ctx.drawImage(groundCv, 0, 0);
+
+  // last-shot markers (helps aim adjustment)
+  for (const k of ['p1','p2']){
+    const L = s.tanks[k].last; if (!L) continue;
+    ctx.globalAlpha = .75; ctx.fillStyle = COL[k].light;
+    const lx = L[0], ly = Math.min(L[1], H - 4) - 3;
+    for (let i = -2; i <= 2; i++){ ctx.fillRect(lx + i, ly + i, 1, 1); ctx.fillRect(lx + i, ly - i, 1, 1); }
+    ctx.globalAlpha = 1;
+  }
+  drawTank(s, 'p1'); drawTank(s, 'p2');
+
+  // active-turn arrow
+  if (!anim && !s.winner){
+    const t = s.tanks[s.turn], ax = Math.round(t.x), ay = s.ground[clampX(ax)] - 24 + Math.round(Math.sin(time * 6) * 2);
+    ctx.fillStyle = '#000'; for (let i = 0; i < 5; i++) ctx.fillRect(ax - 5 + i, ay + i - 1, 11 - 2 * i, 2);
+    ctx.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) ctx.fillRect(ax - 4 + i, ay + i, 9 - 2 * i, 1);
+  }
+  // drag aim line
+  if (dragPt && canAct()){
+    const t = state.tanks[state.turn], gy = state.ground[clampX(t.x)];
+    const x0 = t.x, y0 = gy - 8, n = 24;
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for (let i = 2; i < n; i += 2) ctx.fillRect(Math.round(x0 + (dragPt.x - x0) * i / n), Math.round(y0 + (dragPt.y - y0) * i / n), 1, 1);
+  }
+  // projectiles
+  if (anim){
+    const fi = Math.floor(anim.f), fr = anim.f - fi;
+    for (const p of anim.shot.paths){
+      const n = p.length / 2; if (fi >= n - 1) continue;
+      const px = p[fi * 2] + (p[fi * 2 + 2] - p[fi * 2]) * fr, py = p[fi * 2 + 1] + (p[fi * 2 + 3] - p[fi * 2 + 1]) * fr;
+      for (let j = 1; j <= 6; j++){ const q = fi - j; if (q < 0) break; ctx.fillStyle = j < 3 ? '#ffb703' : '#fb8500'; ctx.globalAlpha = 1 - j / 7; ctx.fillRect(p[q * 2], p[q * 2 + 1], 1, 1); }
+      ctx.globalAlpha = 1;
+      if (py < 0){ ctx.fillStyle = '#ffd23f'; const ix = Math.round(Math.max(2, Math.min(W - 3, px))); ctx.fillRect(ix - 2, 1, 5, 1); ctx.fillRect(ix - 1, 2, 3, 1); ctx.fillRect(ix, 3, 1, 1); }
+      else { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); ctx.fillStyle = '#ffd23f'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1); }
+    }
+  }
+  // explosions
+  for (const b of fx.booms){
+    const k = b.t / .5, rr = Math.max(1, Math.round(b.r * Math.min(1, .4 + k * 2)));
+    if (k < .15){ ctx.fillStyle = '#ffffff'; pcircle(b.x, b.y, rr); }
+    else if (k < .35){ ctx.fillStyle = '#ffe066'; pcircle(b.x, b.y, rr); ctx.fillStyle = '#ffffff'; pcircle(b.x, b.y, Math.floor(rr * .5)); }
+    else if (k < .6){ ctx.fillStyle = '#ff8c1a'; pcircle(b.x, b.y, rr); ctx.fillStyle = '#ffe066'; pcircle(b.x, b.y, Math.floor(rr * .4)); }
+    else { ctx.fillStyle = '#d62828'; pring(b.x, b.y, rr); pring(b.x, b.y, rr - 1); }
+  }
+  // particles
+  for (const p of fx.parts){ ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+  ctx.globalAlpha = 1;
+  // floating numbers
+  for (const t of fx.texts){ ctx.globalAlpha = Math.min(1, (1.5 - t.t) * 2); ptext(t.str, t.x, t.y, t.c); }
+  ctx.globalAlpha = 1;
+  // teleport target preview
+  if (mode === 'teleport'){ ctx.fillStyle = (Math.floor(time * 4) % 2) ? '#c77dff' : '#ffffff'; for (let x = 0; x < W; x += 6) ctx.fillRect(x, s.ground[x] - 1, 3, 1); }
+  ctx.restore();
+}
+
+/* ============================================================
+   LOOP / RESIZE
+   ============================================================ */
+let lastT = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; time += dt;
+  updateAnim(dt); updateFx(dt); render();
+  requestAnimationFrame(loop);
+}
+function resize(){
+  if (screen !== 'game') return;
+  const ch = $('#controls').offsetHeight, aw = innerWidth, ah = innerHeight - ch;
+  const sc = Math.max(.1, Math.min(aw / W, ah / H));
+  const st = $('#stage');
+  st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
+  st.style.setProperty('--u', sc.toFixed(3));
+  $('#rotate').classList.toggle('hidden', innerWidth >= innerHeight);
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && online && roomUrl && (!es || es.readyState === 2)) connect(); });
+refreshRejoin();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

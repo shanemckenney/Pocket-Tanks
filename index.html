@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d0b1e">
 <title>Tank Duel</title>
 <style>
@@ -63,13 +64,11 @@ details button{padding:8px 14px}
 .pl.right .bar i,.pl.right .bar b{left:auto;right:0}
 .sub{font-size:.85em;color:#ffd23f}
 #mid{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
-#windBox{background:rgba(13,11,30,.72);border:2px solid #000;border-radius:4px;padding:2px 8px;text-align:center;min-width:90px}
-#windBox .t{font-size:.75em;color:#c9c3ff}
-#windv{color:#fff;letter-spacing:1px}
 #roomTag{font-size:.75em;color:#c9c3ff;text-shadow:1px 1px 0 #000}
 #net{font-size:.75em;color:#ffd23f;text-shadow:1px 1px 0 #000}
 .mini{display:flex;gap:4px}
 .mini button{font-size:14px;padding:2px 8px;min-height:30px}
+.pl{max-width:200px}
 #banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;
   background:#ffd23f;color:#111;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:8px 18px;border-radius:4px;
   font-size:clamp(16px,calc(var(--u)*13px),34px);white-space:nowrap;transition:transform .15s,opacity .15s}
@@ -87,10 +86,30 @@ details button{padding:8px 14px}
 .val{min-width:58px;text-align:center;font-size:19px;color:#ffd23f}
 #wpnBtn{height:46px;min-width:128px;font-size:15px;padding:0 8px;background:#6b2d8f}
 #tpBtn{background:#8f2d6b}
+.cside{display:flex;gap:6px;align-items:stretch}
 .big{min-width:78px;font-size:17px;padding:0 10px}
+#shopBtn{max-width:96px}
+/* phone landscape: controls go in the side gutters, battlefield gets full height */
+#game.side{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:100%;background:#14112b}
+#game.side #controls{display:contents}
+#game.side #stageWrap{grid-column:2;grid-row:1;background:#000}
+#game.side #ctlA{grid-column:1;grid-row:1;padding-left:max(6px,env(safe-area-inset-left))}
+#game.side #ctlB{grid-column:3;grid-row:1;padding-right:max(6px,env(safe-area-inset-right))}
+#game.side .cside{flex-direction:column;justify-content:center;width:124px;box-sizing:content-box;padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom));gap:6px}
+#game.side .grp{padding:4px}
+#game.side .grp .row{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+#game.side .grp .row .val{grid-column:1/3;order:-1;min-width:0;font-size:20px}
+#game.side .grp .row #tpBtn{grid-column:1/3}
+#game.side .ctl{min-width:0;width:100%;height:42px}
+#game.side #wpnBtn{min-width:0;width:100%;height:42px;font-size:13px}
+#game.side .big{min-width:0;width:100%;max-width:none;height:44px;font-size:16px}
+#game.side #fireBtn{height:58px;font-size:22px}
+#game.side .lbl{font-size:10px}
+#game.side .mini button{min-height:24px;font-size:12px;padding:0 6px}
 #shopBtn{background:#ffd23f;color:#111}
 #fireBtn{background:#c1121f;font-size:22px;min-width:96px}
-#controls.off .grp,#controls.off .big{opacity:.4;pointer-events:none}
+#controls.off .grp,#controls.off #fireBtn{opacity:.4;pointer-events:none}
+#shopFor{font-size:13px;padding:6px 10px;background:#1d5fa8}
 
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
 .card{background:#1e1a40;border:3px solid #000;box-shadow:6px 6px 0 #000;border-radius:6px;width:min(560px,100%);max-height:100%;overflow:auto;padding:12px}
@@ -102,8 +121,8 @@ details button{padding:8px 14px}
 .item{display:flex;align-items:center;gap:8px;background:#14112b;border:2px solid #000;border-radius:4px;padding:6px}
 .item .ic{font-size:26px;width:34px;text-align:center}
 .item .tx{flex:1;min-width:0}
-.item .tx div:first-child{font-size:15px}
-.item .tx div:last-child{font-size:11px;color:#c9c3ff;font-weight:400}
+.item .inm{font-size:15px}
+.item .ds{font-size:12px;color:#c9c3ff;font-weight:400}
 .item .own{font-size:11px;color:#9fd3ff}
 .item button{min-width:70px;height:44px;background:#ffd23f;color:#111;font-size:15px}
 .sec{font-size:12px;color:#c9c3ff;margin:8px 0 4px;letter-spacing:2px}
@@ -113,6 +132,19 @@ details button{padding:8px 14px}
 #againWait{font-size:14px;color:#c9c3ff;margin:8px 0}
 #winCard .btn{margin-top:8px}
 #againBtn{background:#2e7d32}
+@media (max-height:560px){
+  #shop .card{width:min(840px,100%);padding:8px}
+  .shophead{font-size:16px;margin-bottom:4px}
+  #shopClose{height:38px}
+  #shopNote{margin-bottom:2px}
+  .sec{margin:4px 0 3px}
+  .sgrid{grid-template-columns:repeat(3,1fr);gap:5px}
+  .item{padding:4px;gap:5px}
+  .item .ic{font-size:20px;width:24px}
+  .item .inm{font-size:13px}
+  .item .ds{font-size:10px;line-height:1.15}
+  .item button{min-width:54px;height:38px;font-size:13px}
+}
 #rotate{position:fixed;inset:0;z-index:50;background:#0d0b1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;text-align:center;padding:20px}
 #rotate .ph{font-size:64px;animation:rot 2s ease-in-out infinite}@keyframes rot{50%{transform:rotate(90deg)}}
 </style>
@@ -159,7 +191,6 @@ details button{padding:8px 14px}
       <div id="hud">
         <div class="pl" id="hp1"><div class="nm"></div><div class="bar"><i></i><b></b></div><div class="sub"></div></div>
         <div id="mid">
-          <div id="windBox"><div class="t">WIND</div><div id="windv">CALM</div></div>
           <div class="mini"><button id="muteBtn">🔊</button><button id="quitBtn">✕</button></div>
           <div id="roomTag"></div><div id="net"></div>
         </div>
@@ -170,21 +201,25 @@ details button{padding:8px 14px}
     </div>
   </div>
   <div id="controls">
+   <div class="cside" id="ctlA">
     <div class="grp"><div class="lbl">AIM</div><div class="row">
       <button class="ctl" data-hold="angL">◀</button><span class="val" id="angv">45°</span><button class="ctl" data-hold="angR">▶</button></div></div>
     <div class="grp"><div class="lbl">POWER</div><div class="row">
       <button class="ctl" data-hold="powD">−</button><span class="val" id="powv">60</span><button class="ctl" data-hold="powU">+</button></div></div>
+   </div>
+   <div class="cside" id="ctlB">
     <div class="grp"><div class="lbl">WEAPON</div><button id="wpnBtn">● Shell ∞</button></div>
     <div class="grp"><div class="lbl">DRIVE <span id="fuelv">⛽30</span></div><div class="row">
       <button class="ctl" data-hold="movL">◀</button><button class="ctl" data-hold="movR">▶</button><button class="ctl hidden" id="tpBtn">✨</button></div></div>
-    <button id="shopBtn" class="big">🛒<br>SHOP</button>
+    <button id="shopBtn" class="big">🛒 SHOP</button>
     <button id="fireBtn" class="big">FIRE!</button>
+   </div>
   </div>
 </div>
 
 <!-- ===== SHOP ===== -->
 <div id="shop" class="modal hidden"><div class="card">
-  <div class="shophead"><span>🛒 SHOP</span><span id="shopCoins">🪙 0</span><button id="shopClose">✕</button></div>
+  <div class="shophead"><span>🛒 SHOP</span><button id="shopFor" class="hidden"></button><span id="shopCoins">🪙 0</span><button id="shopClose">✕</button></div>
   <div id="shopNote"></div>
   <div id="shopList"></div>
 </div></div>
@@ -218,19 +253,27 @@ const clampX = x => Math.max(0, Math.min(W - 1, Math.round(x)));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const WEAPONS = {
-  shell:   {name:'Shell',     icon:'●', r:11, dmg:30, price:0,  desc:'Basic shot. Never runs out.'},
-  triple:  {name:'Triple',    icon:'⁂', r:9,  dmg:20, price:40, desc:'Three shells at once!'},
-  bouncer: {name:'Bouncer',   icon:'◎', r:13, dmg:35, price:35, desc:'Bounces 3 times, then BOOM.'},
-  mega:    {name:'Mega Bomb', icon:'✹', r:26, dmg:55, price:70, desc:'A HUGE blast.'}
+  shell:    {name:'Shell',     icon:'●',  r:11, dmg:30, price:0,   desc:'Basic shot. Never runs out.'},
+  triple:   {name:'Triple',    icon:'⁂',  r:9,  dmg:20, price:40,  desc:'Three shells at once!'},
+  bouncer:  {name:'Bouncer',   icon:'🏀', r:13, dmg:35, price:35,  desc:'Bounces 3 times, then BOOM.'},
+  roller:   {name:'Roller',    icon:'🌀', r:16, dmg:40, price:45,  desc:'Lands and rolls downhill.'},
+  cluster:  {name:'Cluster',   icon:'🎆', r:8,  dmg:12, price:55,  desc:'Pops into 5 little bombs.'},
+  homing:   {name:'Homing',    icon:'🎯', r:14, dmg:40, price:65,  desc:'Chases the enemy after the top of its flight.'},
+  mega:     {name:'Mega Bomb', icon:'💣', r:26, dmg:55, price:70,  desc:'A HUGE blast.'},
+  airstrike:{name:'Air Strike',icon:'✈️', r:5,  dmg:5,  price:85,  desc:'Calls 5 bombs from the sky where it lands.'},
+  nuke:     {name:'Nuke',      icon:'☢️', r:44, dmg:80, price:130, desc:'The biggest boom there is.'},
+  dirt:     {name:'Dirt Mound',icon:'⛰️', r:30, dmg:0,  price:30,  desc:'Builds a hill. Hide behind it!'}
 };
-const WEAPON_ORDER = ['shell','triple','bouncer','mega'];
+const WEAPON_ORDER = ['shell','triple','bouncer','roller','cluster','homing','mega','airstrike','nuke','dirt'];
+const SHOP_WEAPONS = ['triple','bouncer','roller','cluster','homing','mega','airstrike','nuke'];
 const ITEMS = {
+  boost:    {name:'Double Damage', icon:'⚡', price:60, desc:'Your next shot hits 2× as hard.'},
   shield:   {name:'Shield',   icon:'🛡️', price:45, desc:'Blocks 40 damage.'},
   repair:   {name:'Repair',   icon:'🔧', price:40, desc:'Heal 35 health now.'},
   fuel:     {name:'Fuel',     icon:'⛽', price:20, desc:'+40 fuel to drive.'},
   teleport: {name:'Teleport', icon:'✨', price:50, desc:'Jump anywhere once.'}
 };
-const INV0 = {triple:0, bouncer:0, mega:0, teleport:0};
+const INV0 = {triple:0, bouncer:0, roller:0, cluster:0, homing:0, mega:0, airstrike:0, nuke:0, dirt:0, teleport:0};
 const COL = {
   p1:{main:'#3ea0ff', light:'#a8dcff', dark:'#1d5fa8', css:'#7cc4ff'},
   p2:{main:'#ff4d4d', light:'#ffb0b0', dark:'#a82020', css:'#ff8a8a'}
@@ -239,7 +282,6 @@ const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16);
 
 /* ---------- seeded RNG ---------- */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const randWind = () => Math.round(Math.random() * 10 - 5);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* ============================================================
@@ -266,9 +308,9 @@ function newRound(prev){
   const x1 = 30 + Math.floor(Math.random()*50), x2 = W - 30 - Math.floor(Math.random()*50);
   pad(ground, x1); pad(ground, x2);
   const mk = (x, ang, pt) => ({x, hp:100, shield:0, fuel:30, coins: pt ? pt.coins : 60,
-    inv: Object.assign({}, INV0, pt ? pt.inv : {}), angle:ang, power:60, last:null});
+    inv: Object.assign({}, INV0, pt ? pt.inv : {}), dA: Object.assign({shield:0, repair:0}, pt ? pt.dA : {}), angle:ang, power:60, last:null});
   return {
-    seed, ver: prev ? prev.ver + 1 : 1, round: prev ? prev.round + 1 : 1, ground, wind: randWind(),
+    seed, ver: prev ? prev.ver + 1 : 1, round: prev ? prev.round + 1 : 1, ground,
     turn: prev ? (prev.winner === 'p1' ? 'p2' : 'p1') : 'p1', winner:null,
     wins: prev ? Object.assign({p1:0,p2:0}, prev.wins) : {p1:0,p2:0},
     tanks: {p1: mk(x1, 45, prev && prev.tanks.p1), p2: mk(x2, 135, prev && prev.tanks.p2)}
@@ -279,19 +321,18 @@ function newRound(prev){
 function norm(s){
   s.wins = Object.assign({p1:0,p2:0}, s.wins || {});
   s.winner = s.winner || null;
-  s.wind = s.wind || 0;
   if (!Array.isArray(s.ground)) s.ground = Object.keys(s.ground).sort((a,b)=>a-b).map(k => s.ground[k]);
   for (const k of ['p1','p2']){
     const t = s.tanks[k];
     t.inv = Object.assign({}, INV0, t.inv || {});
     t.hp = t.hp || 0; t.shield = t.shield || 0; t.fuel = t.fuel || 0; t.coins = t.coins || 0;
-    t.angle = t.angle || 0; t.last = t.last || null;
+    t.angle = t.angle || 0; t.last = t.last || null; t.boost = !!t.boost; t.dA = Object.assign({shield:0, repair:0}, t.dA || {});
   }
   return s;
 }
 function normShot(sh){
-  sh.paths = (sh.paths || []).map(p => p || []);
-  sh.explosions = sh.explosions || []; sh.hits = sh.hits || []; sh.bounces = sh.bounces || [];
+  sh.paths = (sh.paths || []).map(p => ({s:(p && p.s) || 0, p:(p && p.p) || []}));
+  sh.explosions = (sh.explosions || []).map(e => Object.assign({d:0}, e)); sh.hits = sh.hits || []; sh.bounces = sh.bounces || [];
   sh.dealt = sh.dealt || 0;
   return sh;
 }
@@ -306,64 +347,111 @@ function carve(g, cx, cy, r){
   }
 }
 
+// Pile dirt up in a circle (Dirt Mound).
+function mound(g, cx, cy, r){
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++){
+    const dx = x - cx; if (dx*dx > r*r) continue;
+    const top = Math.round(cy - Math.sqrt(r*r - dx*dx));
+    if (top < g[x]) g[x] = Math.max(20, top);
+  }
+}
+
 /* Shooter's device runs the physics once and records the result.
    The other device just replays the recorded path — no drift. */
 function simulateShot(st, seat, wk){
-  const s = clone(st), me = s.tanks[seat], ground = s.ground, w = WEAPONS[wk];
+  const s = clone(st), me = s.tanks[seat], ground = s.ground, w = WEAPONS[wk], foe = other(seat);
   if (wk !== 'shell') me.inv[wk] = Math.max(0, me.inv[wk] - 1);
-  const pre = {x:me.x, angle:me.angle, power:me.power, weapon:wk};
+  const mult = me.boost ? 2 : 1; me.boost = false;
+  const pre = {x:me.x, angle:me.angle, power:me.power, weapon:wk, boost:mult > 1};
   const gy = ground[clampX(me.x)], v = me.power * 3.6;
-  const angs = wk === 'triple' ? [me.angle - 6, me.angle, me.angle + 6] : [me.angle];
-  const projs = angs.map(a => { const r = a * Math.PI / 180, ox = me.x + Math.cos(r)*9, oy = gy - 8 - Math.sin(r)*9;
-    return {x:ox, y:oy, vx:Math.cos(r)*v, vy:-Math.sin(r)*v, alive:true, b:0, path:[Math.round(ox), Math.round(oy)]}; });
-  const explosions = [], hits = [], bounces = [];
+  const G = 150, DT = 1/120, SAMP = 4;
+  const projs = [], pending = [], explosions = [], hits = [], bounces = [];
   let dealt = 0, step = 0, impact = null;
-  const G = 150, WA = s.wind * 6, DT = 1/120, SAMP = 4;
 
-  const boom = (x, y, f) => {
-    explosions.push({x:Math.round(x), y:Math.round(y), r:w.r, f});
+  const add = (list, x, y, vx, vy, o) => list.push(Object.assign({x, y, vx, vy, alive:true, age:0,
+    s:Math.floor(step / SAMP), path:[Math.round(x), Math.round(y)], r:w.r, dmg:w.dmg}, o));
+  const angs = wk === 'triple' ? [me.angle - 6, me.angle, me.angle + 6] : [me.angle];
+  for (const a of angs){
+    const r = a * Math.PI / 180;
+    add(projs, me.x + Math.cos(r)*9, gy - 8 - Math.sin(r)*9, Math.cos(r)*v, -Math.sin(r)*v, {
+      main:true, bounce: wk === 'bouncer' ? 3 : 0, roller: wk === 'roller', homing: wk === 'homing',
+      split: wk === 'cluster' ? 'cluster' : wk === 'airstrike' ? 'air' : null, dirt: wk === 'dirt'});
+  }
+
+  const boom = (p, f) => {
+    const x = p.x, y = Math.min(p.y, H - 1);
+    explosions.push({x:Math.round(x), y:Math.round(y), r:p.r, f, d:p.dirt ? 1 : 0});
     const e = explosions.length - 1;
-    if (!impact) impact = [Math.round(x), Math.round(y)];
+    if (!impact && p.main) impact = [Math.round(x), Math.round(y)];
+    if (p.dirt){ mound(ground, x, y, p.r); return; }
     for (const k of ['p1','p2']){
       const t = s.tanks[k]; if (t.hp <= 0) continue;
-      const cy = ground[clampX(t.x)] - 4, d = Math.hypot(x - t.x, y - cy), reach = w.r + 6;
-      if (d < reach){
-        let dmg = Math.round(w.dmg * (1 - .6 * d / reach));
+      const cy = ground[clampX(t.x)] - 4, d = Math.hypot(x - t.x, y - cy), reach = p.r + 6;
+      if (d < reach && p.dmg > 0){
+        let dmg = Math.round(p.dmg * mult * (1 - .6 * d / reach));
         const ab = Math.min(t.shield, dmg); t.shield -= ab; dmg -= ab;
         t.hp = Math.max(0, t.hp - dmg);
         hits.push({k, dmg, ab, e});
         if (k !== seat) dealt += dmg;
       }
     }
-    carve(ground, x, y, w.r);
+    carve(ground, x, y, p.r);
+    if (p.split === 'cluster')
+      for (let i = -2; i <= 2; i++) add(pending, x, y - 4, i * 45, -130 - Math.abs(i) * 10, {r:10, dmg:18});
+    if (p.split === 'air')
+      for (let i = -2; i <= 2; i++) add(pending, x + i * 22, -20 - Math.abs(i) * 14, 0, 30, {r:13, dmg:24});
+  };
+  const tankHit = (p) => {
+    for (const k of ['p1','p2']){
+      const t = s.tanks[k]; if (t.hp <= 0 || (p.main && k === seat && p.age < 15)) continue;
+      const cy = ground[clampX(t.x)] - 4;
+      if (Math.abs(p.x - t.x) <= 7 && Math.abs(p.y - cy) <= 5) return true;
+    }
+    return false;
   };
 
-  while (projs.some(p => p.alive) && step < 2400){
+  while ((projs.some(p => p.alive) || pending.length) && step < 3600){
     step++;
     const f = Math.ceil(step / SAMP);
     for (const p of projs){
       if (!p.alive) continue;
-      p.vx += WA*DT; p.vy += G*DT; p.x += p.vx*DT; p.y += p.vy*DT;
-      let hit = null;
-      if (p.x < -30 || p.x > W + 30 || p.y > H + 10){
-        p.alive = false;
-        if (!impact) impact = [clampX(p.x), Math.min(H - 4, ground[clampX(p.x)])];
+      p.age++;
+      if (p.rolling){
+        // Roller: travel along the ground until it hits a tank, starts climbing, or runs out of time.
+        const nx = p.x + p.dir * 70 * DT, xi = clampX(nx);
+        if (nx < 1 || nx > W - 2 || ground[xi] < p.y + 2 - 1.6 || p.age > p.rollEnd){ p.alive = false; boom(p, f); }
+        else { p.x = nx; p.y = ground[xi] - 2; if (tankHit(p)){ p.alive = false; boom(p, f); } }
       } else {
-        for (const k of ['p1','p2']){
-          const t = s.tanks[k]; if (t.hp <= 0 || (k === seat && step < 15)) continue;
-          const cy = ground[clampX(t.x)] - 4;
-          if (Math.abs(p.x - t.x) <= 7 && Math.abs(p.y - cy) <= 5){ hit = 'tank'; break; }
+        if (p.homing && p.vy > 0 && s.tanks[foe].hp > 0){
+          // Homing: after the top of the arc, steer toward the enemy at a steady speed.
+          const t = s.tanks[foe], tx = t.x, ty = ground[clampX(t.x)] - 4;
+          const sp = Math.max(150, Math.hypot(p.vx, p.vy)), cur = Math.atan2(p.vy, p.vx);
+          let want = Math.atan2(ty - p.y, tx - p.x) - cur;
+          while (want > Math.PI) want -= 2 * Math.PI;
+          while (want < -Math.PI) want += 2 * Math.PI;
+          const na = cur + Math.max(-3.2 * DT, Math.min(3.2 * DT, want));
+          p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp;
+        } else p.vy += G * DT;
+        p.x += p.vx * DT; p.y += p.vy * DT;
+        let hit = null;
+        if (p.x < -30 || p.x > W + 30 || p.y > H + 10){
+          p.alive = false;
+          if (!impact && p.main) impact = [clampX(p.x), Math.min(H - 4, ground[clampX(p.x)])];
+        } else if (tankHit(p)) hit = 'tank';
+        else if (p.x >= 0 && p.x < W && p.y >= ground[Math.floor(p.x)]) hit = 'ground';
+        if (hit){
+          if (hit === 'ground' && p.bounce > 0 && Math.abs(p.vy) > 25){
+            p.bounce--; p.y = ground[Math.floor(p.x)] - 1; p.vy = -Math.abs(p.vy) * .6; p.vx *= .85; bounces.push(f);
+          } else if (hit === 'ground' && p.roller){
+            const xi = clampX(p.x), l = ground[clampX(xi - 4)], r = ground[clampX(xi + 4)];
+            p.roller = false; p.rolling = true; p.dir = l > r + 1 ? -1 : r > l + 1 ? 1 : (p.vx >= 0 ? 1 : -1);
+            p.y = ground[xi] - 2; p.rollEnd = p.age + 120 * 4; bounces.push(f);
+          } else { p.alive = false; boom(p, f); }
         }
-        if (!hit && p.x >= 0 && p.x < W && p.y >= ground[Math.floor(p.x)]) hit = 'ground';
-      }
-      if (hit){
-        if (wk === 'bouncer' && hit === 'ground' && p.b < 3 && Math.abs(p.vy) > 25){
-          p.b++; p.y = ground[Math.floor(p.x)] - 1; p.vy = -Math.abs(p.vy) * .6; p.vx *= .85;
-          bounces.push(f);
-        } else { p.alive = false; boom(p.x, Math.min(p.y, H - 1), f); }
       }
       if (!p.alive || step % SAMP === 0) p.path.push(Math.round(p.x), Math.round(p.y));
     }
+    if (pending.length) projs.push(...pending.splice(0));
   }
 
   me.coins += 5 + dealt;
@@ -373,9 +461,9 @@ function simulateShot(st, seat, wk){
     s.winner = d1 && d2 ? 'draw' : (d1 ? 'p2' : 'p1');
     if (s.winner !== 'draw'){ s.wins[s.winner]++; s.tanks[s.winner].coins += 40; s.tanks[other(s.winner)].coins += 20; }
   }
-  s.turn = other(seat); s.wind = randWind(); s.ver = st.ver + 1;
-  const frames = Math.max(...projs.map(p => p.path.length / 2));
-  return {by:seat, pre, paths:projs.map(p => p.path), explosions, hits, bounces, dealt, frames, stateAfter:s};
+  s.turn = foe; s.ver = st.ver + 1;
+  const frames = Math.max(...projs.map(p => p.s + p.path.length / 2));
+  return {by:seat, pre, paths:projs.map(p => ({s:p.s, p:p.path})), explosions, hits, bounces, dealt, frames, stateAfter:s};
 }
 
 /* ============================================================
@@ -383,8 +471,9 @@ function simulateShot(st, seat, wk){
    ============================================================ */
 let state = null, view = null, anim = null, screen = 'menu';
 let online = false, mySeat = null, roomCode = null, roomUrl = null, es = null, mirror = null, seenShotId = null;
-let weapon = 'shell', mode = null, dragPt = null, moved = false;
+let weapon = 'shell', mode = null, dragPt = null, dragStart = null, moved = false;
 let names = {p1:'Blue', p2:'Red'};
+let myDef = {shield:0, repair:0}, shopSeat = null;
 const fx = {parts:[], booms:[], texts:[], shake:0};
 
 const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -431,6 +520,7 @@ function sfx(k, big){
     case 'turn': tone(440, 880, .08, 'square', .05); break;
     case 'click': tone(800, 800, .02, 'square', .03); break;
     case 'drive': tone(70, 60, .04, 'square', .03); break;
+    case 'thud': noise(.35, .35, 300); break;
     case 'nope': tone(200, 120, .15, 'square', .06); break;
   }
 }
@@ -490,6 +580,7 @@ function onRoom(){
   if (!state && room.state){
     state = norm(clone(room.state));
     seenShotId = room.shot ? room.shot.id : null;
+    myDef = {shield:0, repair:0};
     groundDirty = true;
   }
   if (screen !== 'game' && state && room.players && room.players.p2){ enterGame(); return; }
@@ -506,7 +597,35 @@ function onRoom(){
     if (state.winner) showWinner();
     else { hideWinner(); if (newRoundStarted){ resetFx(); banner(turnText()); } }
   }
+  const sd = (room.def && room.def[mySeat]) || {};
+  for (const k of ['shield','repair']) myDef[k] = Math.max(myDef[k] || 0, sd[k] || 0);
+  applyLedger();
   refreshUI();
+}
+
+/* Out-of-turn defense: the defender writes a running count to def/<seat>.
+   Whoever's turn it is (the only device that writes game state) applies new orders. */
+function applyLedger(){
+  if (!online || anim || !state || !mirror || state.turn !== mySeat) return;
+  let changed = false;
+  for (const seat of ['p1','p2']){
+    const d = (mirror.def && mirror.def[seat]) || {}, t = state.tanks[seat];
+    for (const k of ['shield','repair']){
+      while (t.dA[k] < (d[k] || 0)){
+        t.dA[k]++; changed = true;
+        if (t.coins < ITEMS[k].price) continue;
+        t.coins -= ITEMS[k].price;
+        if (k === 'shield') t.shield = Math.min(80, t.shield + 40); else t.hp = Math.min(100, t.hp + 35);
+        if (seat !== mySeat){ banner(`${ITEMS[k].icon} ${esc(names[seat])} bought ${ITEMS[k].name}!`, 1300); sfx('buy'); }
+      }
+    }
+  }
+  if (changed){ pushState(); refreshUI(); }
+}
+function pendingCost(){
+  if (!online || !state) return 0;
+  const t = state.tanks[mySeat];
+  return Math.max(0, myDef.shield - t.dA.shield) * ITEMS.shield.price + Math.max(0, myDef.repair - t.dA.repair) * ITEMS.repair.price;
 }
 
 /* ============================================================
@@ -685,12 +804,16 @@ cv.addEventListener('pointerdown', e => {
   unlock();
   if (!canAct()) return;
   const p = toWorld(e);
-  if (mode === 'teleport'){ doTeleport(p.x); return; }
-  aimTo(p);
+  if (mode === 'teleport') { doTeleport(p.x); return; }
+  dragStart = {x:e.clientX, y:e.clientY};
   try { cv.setPointerCapture(e.pointerId); } catch(_){}
 });
-cv.addEventListener('pointermove', e => { if (dragPt && canAct()) aimTo(toWorld(e)); });
-const endDrag = () => { dragPt = null; };
+cv.addEventListener('pointermove', e => {
+  if (!dragStart || !canAct()) return;
+  if (!dragPt && Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) < 10) return;
+  aimTo(toWorld(e));
+});
+const endDrag = () => { dragPt = null; dragStart = null; };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
 function doTeleport(x){
@@ -716,23 +839,45 @@ function fire(){
 }
 
 /* ---------- SHOP ---------- */
-function openShop(){ unlock(); sfx('click'); $('#shop').classList.remove('hidden'); renderShop(); }
+function openShop(){ unlock(); sfx('click'); shopSeat = null; $('#shop').classList.remove('hidden'); renderShop(); }
 function closeShop(){ $('#shop').classList.add('hidden'); }
 $('#shopBtn').onclick = openShop;
 $('#shopClose').onclick = closeShop;
 $('#shop').addEventListener('pointerdown', e => { if (e.target.id === 'shop') closeShop(); });
+$('#shopFor').onclick = () => { shopSeat = other(shopWho()); sfx('click'); renderShop(); };
+const DEFENSE = ['shield','repair'];
+function shopWho(){ return online ? mySeat : (shopSeat || state.turn); }
+function inTurn(seat){ return state.turn === seat && (!online || seat === mySeat); }
+function canBuy(k, seat){
+  if (!state || anim || state.winner) return false;
+  const t = state.tanks[seat], it = WEAPONS[k] || ITEMS[k], mine = inTurn(seat);
+  if (!mine && !DEFENSE.includes(k)) return false;
+  if (t.coins - (mine ? 0 : pendingCost()) < it.price) return false;
+  if (k === 'repair' && t.hp >= 100) return false;
+  if (k === 'boost' && t.boost) return false;
+  return true;
+}
 function renderShop(){
   if (!state) return;
-  const seat = online ? mySeat : state.turn, t = state.tanks[seat];
-  $('#shopCoins').textContent = '🪙 ' + t.coins;
-  $('#shopNote').textContent = canAct() ? (online ? '' : names[seat] + ' is shopping') : 'You can buy on your turn.';
-  const row = (k, it, owned) => `<div class="item"><div class="ic">${it.icon}</div><div class="tx"><div>${it.name}</div><div>${it.desc}</div>${owned}</div>
-    <button data-buy="${k}" ${(!canAct() || t.coins < it.price || (k === 'repair' && t.hp >= 100)) ? 'disabled' : ''}>🪙${it.price}</button></div>`;
-  let h = '<div class="sec">BIG WEAPONS</div><div class="sgrid">';
-  for (const k of ['triple','bouncer','mega']) h += row(k, WEAPONS[k], `<div class="own">Have: ${t.inv[k]}</div>`);
-  h += '</div><div class="sec">DEFENSE</div><div class="sgrid">';
-  h += row('shield', ITEMS.shield, `<div class="own">Shield: ${t.shield}</div>`);
-  h += row('repair', ITEMS.repair, `<div class="own">Health: ${t.hp}</div>`);
+  const seat = shopWho(), t = state.tanks[seat], mine = inTurn(seat);
+  const coins = t.coins - (mine ? 0 : pendingCost());
+  $('#shopCoins').textContent = '🪙 ' + coins;
+  $('#shopFor').classList.toggle('hidden', online);
+  $('#shopFor').textContent = 'For: ' + names[seat] + ' ⇄';
+  $('#shopNote').textContent = anim ? 'Wait for the shot to land…'
+    : mine ? (online ? '' : names[seat] + ' is shopping')
+    : 'Not your turn — you can still buy Shield and Repair!';
+  const row = (k, it, owned) => `<div class="item"><div class="ic">${it.icon}</div><div class="tx"><div class="inm">${it.name}</div><div class="ds">${it.desc}</div>${owned}</div>
+    <button data-buy="${k}" ${canBuy(k, seat) ? '' : 'disabled'}>🪙${it.price}</button></div>`;
+  const pend = k => (online && !mine && myDef[k] > t.dA[k]) ? ' (on the way!)' : '';
+  let h = '<div class="sec">DEFENSE — BUY ANY TIME</div><div class="sgrid">';
+  h += row('shield', ITEMS.shield, `<div class="own">Shield: ${t.shield}${pend('shield')}</div>`);
+  h += row('repair', ITEMS.repair, `<div class="own">Health: ${t.hp}${pend('repair')}</div>`);
+  h += '</div><div class="sec">WEAPONS</div><div class="sgrid">';
+  for (const k of SHOP_WEAPONS) h += row(k, WEAPONS[k], `<div class="own">Have: ${t.inv[k]}</div>`);
+  h += '</div><div class="sec">TRICKS</div><div class="sgrid">';
+  h += row('boost', ITEMS.boost, `<div class="own">${t.boost ? 'READY ⚡' : 'Not active'}</div>`);
+  h += row('dirt', WEAPONS.dirt, `<div class="own">Have: ${t.inv.dirt}</div>`);
   h += '</div><div class="sec">MOVEMENT</div><div class="sgrid">';
   h += row('fuel', ITEMS.fuel, `<div class="own">Fuel: ${t.fuel}</div>`);
   h += row('teleport', ITEMS.teleport, `<div class="own">Have: ${t.inv.teleport}</div>`);
@@ -741,12 +886,20 @@ function renderShop(){
   $('#shopList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
 }
 function buy(k){
-  if (!canAct()) return;
-  const t = state.tanks[state.turn], it = WEAPONS[k] || ITEMS[k];
-  if (t.coins < it.price){ sfx('nope'); return; }
-  if (k === 'repair' && t.hp >= 100) return;
+  const seat = shopWho();
+  if (!canBuy(k, seat)){ sfx('nope'); return; }
+  const it = WEAPONS[k] || ITEMS[k];
+  if (online && !inTurn(seat)){
+    // Defender's order: the attacker's device applies it to the game.
+    myDef[k] = (myDef[k] || 0) + 1;
+    push({['def/' + seat + '/' + k]: myDef[k]});
+    sfx('buy'); banner(`${it.icon} ${it.name} on the way!`, 1100); renderShop(); refreshHUD();
+    return;
+  }
+  const t = state.tanks[seat];
   t.coins -= it.price;
   if (WEAPONS[k]){ t.inv[k]++; weapon = k; }
+  else if (k === 'boost') t.boost = true;
   else if (k === 'shield') t.shield = Math.min(80, t.shield + 40);
   else if (k === 'repair') t.hp = Math.min(100, t.hp + 35);
   else if (k === 'fuel') t.fuel += 40;
@@ -793,11 +946,9 @@ function refreshHUD(){
     el.querySelector('.nm').innerHTML = `<span style="color:${COL[k].css}">${esc(names[k])}</span>${online && k === mySeat ? ' (you)' : ''}`;
     el.querySelector('i').style.width = Math.max(0, t.hp) + '%';
     el.querySelector('b').style.width = Math.min(100, t.shield) + '%';
-    el.querySelector('.sub').textContent = `❤${t.hp}${t.shield ? ' 🛡' + t.shield : ''} 🪙${t.coins}`;
+    el.querySelector('.sub').textContent = `❤${t.hp}${t.shield ? ' 🛡' + t.shield : ''}${t.boost ? ' ⚡2×' : ''} 🪙${t.coins}`;
     el.classList.toggle('turn', !anim && !s.winner && s.turn === k);
   }
-  const w = s.wind;
-  $('#windv').textContent = w === 0 ? 'CALM' : (w < 0 ? '◀'.repeat(-w) : '▶'.repeat(w));
 }
 function refreshControls(){
   if (!state) return;
@@ -817,7 +968,7 @@ function refreshUI(){
   refreshHUD(); refreshControls();
   let h = '';
   if (mode === 'teleport') h = '✨ Tap where you want to go';
-  else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}…`;
+  else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}… (🛒 Shields &amp; Repair still work)`;
   else if (state && !anim && !state.winner && state.round === 1 && (state.ver || 0) <= 2) h = 'Tip: drag on the screen to aim';
   $('#hint').innerHTML = h;
   if (!$('#shop').classList.contains('hidden')) renderShop();
@@ -839,6 +990,7 @@ function playShot(shot){
   const v = clone(state), t = v.tanks[shot.by];
   t.x = shot.pre.x; t.angle = shot.pre.angle; t.power = shot.pre.power;
   if (shot.pre.weapon !== 'shell') t.inv[shot.pre.weapon] = Math.max(0, (t.inv[shot.pre.weapon] || 0) - 1);
+  t.boost = false;
   view = v; anim = {shot, f:0, done:{}, bdone:0, end:shot.frames + 22};
   groundDirty = true; closeShop(); mode = null;
   sfx('fire'); refreshUI();
@@ -849,9 +1001,10 @@ function finishShot(){
   state = norm(clone(shot.stateAfter)); groundDirty = true;
   if (online && mirror && mirror.state && mirror.state.ver > state.ver) state = norm(clone(mirror.state));
   weapon = 'shell';
+  applyLedger();
   const oppHit = shot.hits.filter(h => h.k !== shot.by).reduce((a, h) => a + h.dmg + h.ab, 0);
   const selfHit = shot.hits.filter(h => h.k === shot.by).reduce((a, h) => a + h.dmg + h.ab, 0);
-  let msg = oppHit ? `💥 HIT! ${oppHit} damage` : selfHit ? '😬 Oops! Hit yourself' : '💨 Missed!';
+  let msg = shot.pre.weapon === 'dirt' ? '⛰️ Dirt mound built!' : oppHit ? `💥 HIT! ${oppHit} damage` : selfHit ? '😬 Oops! Hit yourself' : '💨 Missed!';
   msg += ` <span style="font-size:.7em">+${5 + shot.dealt}🪙</span>`;
   refreshUI();
   if (state.winner){ banner(msg, 1300); setTimeout(() => { if (state && state.winner) showWinner(); }, 1400); }
@@ -864,8 +1017,9 @@ function updateAnim(dt){
   sh.explosions.forEach((e, i) => {
     if (anim.done[i] || e.f > anim.f) return;
     anim.done[i] = 1;
-    carve(view.ground, e.x, e.y, e.r); groundDirty = true;
-    spawnBoom(e.x, e.y, e.r);
+    if (e.d) mound(view.ground, e.x, e.y, e.r); else carve(view.ground, e.x, e.y, e.r);
+    groundDirty = true;
+    spawnBoom(e.x, e.y, e.r, e.d);
     sh.hits.filter(hh => hh.e === i).forEach(hh => {
       const t = view.tanks[hh.k], gy = view.ground[clampX(t.x)];
       t.shield = Math.max(0, t.shield - hh.ab); t.hp = Math.max(0, t.hp - hh.dmg);
@@ -883,9 +1037,15 @@ function updateAnim(dt){
    EFFECTS
    ============================================================ */
 function resetFx(){ fx.parts.length = 0; fx.booms.length = 0; fx.texts.length = 0; fx.shake = 0; }
-function spawnBoom(x, y, r){
+function spawnBoom(x, y, r, dirt){
+  if (dirt){
+    for (let i = 0; i < 50; i++){ const a = -Math.random() * Math.PI, sp = 40 + Math.random() * 120;
+      fx.parts.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:.6 + Math.random() * .6, c: i % 2 ? '#8b5a2b' : '#8ef06a'}); }
+    fx.shake = Math.max(fx.shake, 3); sfx('thud'); return;
+  }
   fx.booms.push({x, y, r, t:0});
   fx.shake = Math.max(fx.shake, r / 5);
+  if (r >= 40) fx.flash = .5;
   const n = 12 + r * 1.5;
   for (let i = 0; i < n; i++){
     const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * (60 + r * 4);
@@ -901,10 +1061,11 @@ function updateFx(dt){
   for (const p of fx.parts){ p.vy += (p.g === 0 ? 0 : 220) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
   fx.parts = fx.parts.filter(p => p.life > 0 && p.y < H + 5);
   for (const b of fx.booms) b.t += dt;
-  fx.booms = fx.booms.filter(b => b.t < .5);
+  fx.booms = fx.booms.filter(b => b.t < (b.r >= 40 ? .9 : .5));
   for (const t of fx.texts){ t.t += dt; t.y -= 14 * dt; }
   fx.texts = fx.texts.filter(t => t.t < 1.5);
   fx.shake = Math.max(0, fx.shake - dt * 18);
+  fx.flash = Math.max(0, (fx.flash || 0) - dt);
 }
 
 /* ============================================================
@@ -1037,9 +1198,10 @@ function render(){
   }
   // projectiles
   if (anim){
-    const fi = Math.floor(anim.f), fr = anim.f - fi;
-    for (const p of anim.shot.paths){
-      const n = p.length / 2; if (fi >= n - 1) continue;
+    const fr = anim.f - Math.floor(anim.f);
+    for (const P of anim.shot.paths){
+      const p = P.p, n = p.length / 2, fi = Math.floor(anim.f) - P.s;
+      if (fi < 0 || fi >= n - 1) continue;
       const px = p[fi * 2] + (p[fi * 2 + 2] - p[fi * 2]) * fr, py = p[fi * 2 + 1] + (p[fi * 2 + 3] - p[fi * 2 + 1]) * fr;
       for (let j = 1; j <= 6; j++){ const q = fi - j; if (q < 0) break; ctx.fillStyle = j < 3 ? '#ffb703' : '#fb8500'; ctx.globalAlpha = 1 - j / 7; ctx.fillRect(p[q * 2], p[q * 2 + 1], 1, 1); }
       ctx.globalAlpha = 1;
@@ -1049,7 +1211,7 @@ function render(){
   }
   // explosions
   for (const b of fx.booms){
-    const k = b.t / .5, rr = Math.max(1, Math.round(b.r * Math.min(1, .4 + k * 2)));
+    const k = b.t / (b.r >= 40 ? .9 : .5), rr = Math.max(1, Math.round(b.r * Math.min(1, .4 + k * 2)));
     if (k < .15){ ctx.fillStyle = '#ffffff'; pcircle(b.x, b.y, rr); }
     else if (k < .35){ ctx.fillStyle = '#ffe066'; pcircle(b.x, b.y, rr); ctx.fillStyle = '#ffffff'; pcircle(b.x, b.y, Math.floor(rr * .5)); }
     else if (k < .6){ ctx.fillStyle = '#ff8c1a'; pcircle(b.x, b.y, rr); ctx.fillStyle = '#ffe066'; pcircle(b.x, b.y, Math.floor(rr * .4)); }
@@ -1062,6 +1224,7 @@ function render(){
   for (const t of fx.texts){ ctx.globalAlpha = Math.min(1, (1.5 - t.t) * 2); ptext(t.str, t.x, t.y, t.c); }
   ctx.globalAlpha = 1;
   // teleport target preview
+  if (fx.flash > 0){ ctx.globalAlpha = Math.min(1, fx.flash * 1.6); ctx.fillStyle = '#fff'; ctx.fillRect(-10, -10, W + 20, H + 20); ctx.globalAlpha = 1; }
   if (mode === 'teleport'){ ctx.fillStyle = (Math.floor(time * 4) % 2) ? '#c77dff' : '#ffffff'; for (let x = 0; x < W; x += 6) ctx.fillRect(x, s.ground[x] - 1, 3, 1); }
   ctx.restore();
 }
@@ -1077,7 +1240,11 @@ function loop(now){
 }
 function resize(){
   if (screen !== 'game') return;
-  const ch = $('#controls').offsetHeight, aw = innerWidth, ah = innerHeight - ch;
+  const side = innerWidth > innerHeight && innerHeight < 560;
+  $('#game').classList.toggle('side', side);
+  let aw, ah;
+  if (side){ aw = innerWidth - $('#ctlA').offsetWidth - $('#ctlB').offsetWidth; ah = innerHeight; }
+  else { aw = innerWidth; ah = innerHeight - $('#controls').offsetHeight; }
   const sc = Math.max(.1, Math.min(aw / W, ah / H));
   const st = $('#stage');
   st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';

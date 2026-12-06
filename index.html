@@ -548,7 +548,7 @@ let online = false, mySeat = null, roomCode = null, roomUrl = null, es = null, m
 let weapon = 'shell', mode = null, dragPt = null, dragStart = null, moved = false;
 let names = {p1:'Blue', p2:'Red'};
 let myDef = {shield:0, repair:0, earn:0}, shopSeat = null;
-const fx = {parts:[], booms:[], texts:[], words:[], shake:0};
+const fx = {parts:[], booms:[], texts:[], words:[], timers:[], dying:{}, shake:0};
 
 const cv = $('#cv'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = true;
@@ -1257,8 +1257,9 @@ function finishShot(){
   let msg = shot.pre.weapon === 'dirt' ? '⛰️ Dirt mound built!' : oppHit ? `💥 HIT! ${oppHit} damage` : selfHit ? '😬 Oops! Hit yourself' : '💨 Missed!';
   msg += ` <span style="font-size:.7em">+${5 + shot.dealt}🪙</span>`;
   refreshUI();
-  if (state.winner){ banner(msg, 1300); setTimeout(() => { if (state && state.winner) showWinner(); }, 1400); }
-  else { banner(msg, 1300); banner(turnText(), 1300); setTimeout(() => sfx('turn'), 1300); }
+  const hold = shot.pre.weapon === 'nuke' ? 1700 : 0;
+  if (state.winner){ setTimeout(() => banner(msg, 1300), hold); setTimeout(() => { if (state && state.winner) showWinner(); }, 3000 + hold); }
+  else setTimeout(() => { banner(msg, 1300); banner(turnText(), 1300); setTimeout(() => sfx('turn'), 1300); }, hold);
 }
 function updateAnim(dt){
   if (!anim) return;
@@ -1269,13 +1270,13 @@ function updateAnim(dt){
     anim.done[i] = 1;
     if (e.d) mound(view.ground, e.x, e.y, e.r); else carve(view.ground, e.x, e.y, e.r);
     groundDirty = true;
-    spawnBoom(e.x, e.y, e.r, e.d);
+    spawnBoom(e.x, e.y, e.r, e.d, sh.pre.weapon === 'nuke' && e.r >= 40 ? {nuke:true} : {});
     sh.hits.filter(hh => hh.e === i).forEach(hh => {
       const t = view.tanks[hh.k], gy = view.ground[clampX(t.x)];
       t.shield = Math.max(0, t.shield - hh.ab); t.hp = Math.max(0, t.hp - hh.dmg);
       if (hh.dmg) addText('-' + hh.dmg, t.x, gy - 18, '#ff5a5a');
       if (hh.ab) addText('-' + hh.ab, t.x, gy - 30, '#5ee7ff');
-      if (t.hp <= 0) for (let j = 0; j < 30; j++) fx.parts.push({x:t.x, y:gy - 4, vx:(Math.random() - .5) * 160, vy:-Math.random() * 160, life:1 + Math.random(), c:j % 2 ? COL[hh.k].main : '#ffd23f'});
+      if (t.hp <= 0 && fx.dying[hh.k] === undefined) tankDeath(hh.k, t.x, gy);
     });
     refreshHUD();
   });
@@ -1286,9 +1287,10 @@ function updateAnim(dt){
 /* ============================================================
    EFFECTS  (comic / cel-shaded)
    ============================================================ */
-function resetFx(){ fx.parts.length = 0; fx.booms.length = 0; fx.texts.length = 0; fx.words.length = 0; fx.shake = 0; }
+function resetFx(){ fx.parts.length = 0; fx.booms.length = 0; fx.texts.length = 0; fx.words.length = 0; fx.timers.length = 0; fx.dying = {}; fx.shake = 0; }
 const WORDS_S = ['POW!','BAM!','WHAM!','BLAM!'], WORDS_M = ['BOOM!','KA-BLAM!','KRAKOOM!'], WORDS_L = ['KA-BOOOM!','MEGA BLAST!'];
-function spawnBoom(x, y, r, dirt){
+function spawnBoom(x, y, r, dirt, opt = {}){
+  if (opt.nuke) return spawnNuke(x, y);
   const R = Math.random;
   if (dirt){
     for (let i = 0; i < 26; i++){ const a = -R() * Math.PI, sp = 40 + R() * 110;
@@ -1302,7 +1304,8 @@ function spawnBoom(x, y, r, dirt){
   for (let i = 0; i < 12 + (r / 4 | 0); i++) spikes.push(.5 + R() * .7);
   fx.booms.push({x, y, r, t:0, puffs, spikes, rot:R() * 6.28, life: r >= 40 ? 1.6 : r >= 20 ? 1.2 : .95});
   // comic lettering (not too many at once)
-  if (r >= 11 && !fx.words.some(w => w.t < .3)){
+  if (opt.word) fx.words.push({x:Math.max(60, Math.min(W - 60, x)), y:Math.max(34, y - r - 8), str:opt.word, t:0, rot:(R() - .5) * .3, size:opt.size || 26, life:1.6});
+  else if (!opt.noWord && r >= 11 && !fx.words.some(w => w.t < .3)){
     const list = r >= 40 ? WORDS_L : r >= 20 ? WORDS_M : WORDS_S;
     fx.words.push({x:Math.max(40, Math.min(W - 40, x)), y:Math.max(30, y - r - 10), str:list[Math.floor(R() * list.length)], t:0,
       rot:(R() - .5) * .45, size: r >= 40 ? 26 : r >= 20 ? 19 : 14});
@@ -1316,12 +1319,112 @@ function spawnBoom(x, y, r, dirt){
     else fx.parts.push({kind:'shard', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 50, life:.6 + R() * .8,
       c: i % 3 === 1 ? '#a8693a' : '#3a3a3a', s:1 + R() * 2.2, rot:R() * 6, vr:(R() - .5) * 18});
   }
-  sfx('boom', r > 20);
+  if (!opt.quiet) sfx('boom', r > 20);
   if (navigator.vibrate) try { navigator.vibrate(r > 20 ? 120 : 40); } catch(_){}
+}
+const DEATH_WORDS = ['KA-BLOOEY!','DESTROYED!','KRA-KA-BOOM!','WRECKED!'];
+function tankDeath(k, x, gy){
+  fx.dying[k] = true;
+  const at = (d, fn) => fx.timers.push({at:time + d, fn});
+  // 1) cook-off: little pops and sparks
+  [0, .2, .38, .52].forEach((d, i) => at(d, () => {
+    spawnBoom(x + (Math.random() - .5) * 16, gy - 6 - Math.random() * 8, 6 + i, false, {noWord:true, quiet:true});
+    sfx('bounce'); fx.shake = Math.max(fx.shake, 2.5);
+  }));
+  // 2) the big comic blast
+  at(.75, () => {
+    fx.dying[k] = false;
+    const y = gy - 8, col = TEAM[k];
+    spawnBoom(x, y, 40, false, {word:DEATH_WORDS[Math.floor(Math.random() * DEATH_WORDS.length)], size:30});
+    fx.booms.push({ring:true, x, y, r:22, t:0, life:.55});
+    fx.flash = .45; fx.shake = 14;
+    noise(1.6, .7, 220); tone(90, 30, .8, 'triangle', .2);
+    if (navigator.vibrate) try { navigator.vibrate([150, 60, 250]); } catch(_){}
+    // turret flies off spinning, wheels and armor plates scatter
+    fx.parts.push({kind:'turret', x, y:y - 4, vx:(Math.random() - .5) * 70, vy:-230 - Math.random() * 40, life:2.6, rot:0, vr:(Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 5), c:col.main, d:col.dark});
+    for (let i = 0; i < 4; i++) fx.parts.push({kind:'wheel', x:x + (i - 1.5) * 5, y:gy - 3, vx:(i - 1.5) * 45 + (Math.random() - .5) * 30, vy:-120 - Math.random() * 90, life:2, rot:0, vr:12});
+    for (let i = 0; i < 14; i++){ const a = -Math.random() * Math.PI, sp = 90 + Math.random() * 160;
+      fx.parts.push({kind:'shard', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1.4 + Math.random(), c: i % 2 ? col.main : col.dark, s:2.5 + Math.random() * 2.5, rot:Math.random() * 6, vr:(Math.random() - .5) * 16}); }
+    // lingering fire puffs on the wreck
+    for (let i = 0; i < 6; i++) at(.15 + i * .12, () => fx.parts.push({kind:'puff', x:x + (Math.random() - .5) * 14, y:gy - 6, vx:(Math.random() - .5) * 12, vy:-25, life:1.4, max:1.4, c: i % 2 ? '#ff7a1a' : '#4d4a48', s:4 + Math.random() * 3, g:0}));
+  });
+}
+/* Comic mushroom cloud for the Nuke */
+function spawnNuke(x, y){
+  const R = Math.random, cap = [], stem = [], ring = [], base = [];
+  // dome-shaped cap: puffs fill a half-ellipse, plus a rolling rim along the underside
+  for (let i = 0; i < 34; i++){ const a = Math.PI + R() * Math.PI, u = Math.sqrt(R());
+    cap.push({nx:Math.cos(a) * u * .95, ny:Math.sin(a) * u * .62, s:.24 + R() * .16}); }
+  for (let i = 0; i < 11; i++) cap.push({nx:-1 + i / 5, ny:.08 + R() * .08, s:.2 + R() * .08});
+  for (let i = 0; i < 18; i++) stem.push({f:i / 17, nx:(R() - .5) * .35, s:.8 + R() * .3});
+  for (let i = 0; i < 14; i++) ring.push({a:i / 14 * 6.283, s:.42 + R() * .18});
+  for (let i = 0; i < 26; i++) base.push({dir:i % 2 ? 1 : -1, sp:(i >> 1) / 12 + R() * .06, s:4 + R() * 4, lift:R() * 3});
+  fx.booms.push({nuke:true, x, y, t:0, life:3.6, cap, stem, ring, base});
+  // opening starburst + shockwave
+  fx.booms.push({x, y, r:30, t:0, puffs:[], spikes:Array.from({length:22}, () => .5 + R() * .8), rot:R() * 6.28, life:.2});
+  fx.booms.push({ring:true, x, y:y - 4, r:28, t:0, life:.9});
+  fx.words.push({x, y:Math.max(26, Math.min(y - 150, 60)), str:'KA-BOOOM!', t:-.35, rot:(R() - .5) * .2, size:32, life:2.2});
+  fx.flash = .9; fx.shake = 18;
+  noise(2.4, .85, 170); tone(70, 22, 1.8, 'triangle', .25); noise(.25, .5, 3000);
+  if (navigator.vibrate) try { navigator.vibrate([300, 80, 400]); } catch(_){}
+  for (let i = 0; i < 40; i++){ const a = -Math.random() * Math.PI, sp = 80 + Math.random() * 220;
+    fx.parts.push({kind:'shard', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1 + Math.random() * 1.2,
+      c: i % 3 === 0 ? '#3a3a3a' : '#a8693a', s:1.5 + Math.random() * 3, rot:Math.random() * 6, vr:(Math.random() - .5) * 18}); }
+}
+const easeOut = v => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
+const nukeCv = document.createElement('canvas');
+function drawNuke(b){
+  const t = b.t, x = b.x, y = b.y;
+  const top = Math.max(58, y - 110);
+  const capY = y - 6 - easeOut(t / 1.4) * (y - 6 - top);
+  const capR = 10 + 44 * easeOut(t / 1.1), stemW = 5 + 8 * easeOut(t / 1.0);
+  const fade = t > b.life - .9 ? Math.max(0, (b.life - t) / .9) : 1, shrink = 1;
+  if (fade <= .02) return;
+  // draw the cloud on its own layer so it can fade out as one shape
+  if (nukeCv.width !== cv.width || nukeCv.height !== cv.height){ nukeCv.width = cv.width; nukeCv.height = cv.height; }
+  const c = nukeCv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, nukeCv.width, nukeCv.height);
+  c.setTransform(K, 0, 0, K, 0, 0);
+  // colour cools over time: white-hot → orange → ember → smoke
+  const P = t < .3 ? ['#fff6c4', '#ffe9a0', '#ffffff']
+          : t < 1.3 ? ['#ff9a2a', '#e0571a', '#ffe066']
+          : t < 2.2 ? ['#d65a2a', '#8a3a22', '#ff9a2a']
+          :           ['#5a524d', '#3d3734', '#7a716b'];
+  const puffs = [];
+  for (const p of b.base){
+    const d = easeOut(t / 1.6) * p.sp * 85;
+    puffs.push([x + p.dir * d, y - 2 - p.lift * easeOut(t), p.s * (.6 + easeOut(t / 1.2)) * shrink]);
+  }
+  for (const p of b.stem) puffs.push([x + p.nx * stemW, y - p.f * (y - capY), stemW * p.s * shrink]);
+  if (t > .55){
+    const ry = y - .45 * (y - capY), k = easeOut((t - .55) / .6);
+    for (const p of b.ring) puffs.push([x + Math.cos(p.a) * stemW * 2.2 * k, ry + Math.sin(p.a) * stemW * .5, stemW * p.s * k * shrink]);
+  }
+  for (const p of b.cap) puffs.push([x + p.nx * capR, capY + p.ny * capR, p.s * capR * shrink]);
+  c.lineJoin = 'round';
+  // ink outline pass → fill → cel shadow → highlight, so the whole cloud reads as one shape
+  c.lineWidth = 3; c.strokeStyle = INK;
+  for (const [px, py, ps] of puffs){ c.beginPath(); c.arc(px, py, ps, 0, 6.283); c.stroke(); }
+  c.fillStyle = P[0];
+  for (const [px, py, ps] of puffs){ c.beginPath(); c.arc(px, py, ps, 0, 6.283); c.fill(); }
+  c.fillStyle = P[1];
+  for (const [px, py, ps] of puffs){ c.beginPath(); c.arc(px + ps * .15, py + ps * .28, ps * .72, 0, 6.283); c.fill(); }
+  c.fillStyle = P[0];
+  for (const [px, py, ps] of puffs){ c.beginPath(); c.arc(px - ps * .1, py - ps * .12, ps * .7, 0, 6.283); c.fill(); }
+  c.fillStyle = P[2];
+  for (const [px, py, ps] of puffs){ c.beginPath(); c.arc(px - ps * .28, py - ps * .32, ps * .38, 0, 6.283); c.fill(); }
+  // glowing core inside the cap while it's still hot
+  if (t < 1.6){
+    c.globalAlpha = 1 - t / 1.6;
+    c.beginPath(); c.ellipse(x, capY + capR * .05, capR * .45, capR * .22, 0, 0, 6.283); c.fillStyle = '#fff6c4'; c.fill();
+    c.globalAlpha = 1;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = fade; ctx.drawImage(nukeCv, 0, 0); ctx.restore();
 }
 function sparkle(x, y){ for (let i = 0; i < 24; i++){ const a = Math.random() * 6.28, sp = 30 + Math.random() * 70; fx.parts.push({kind:'spark', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:.6 + Math.random() * .5, c: i % 2 ? '#ffffff' : '#c77dff', g:0}); } }
 function addText(str, x, y, c){ fx.texts.push({str, x, y, c, t:0}); }
 function updateFx(dt){
+  for (const tm of fx.timers.splice(0)) { if (time >= tm.at) tm.fn(); else fx.timers.push(tm); }
   for (const p of fx.parts){
     p.vy += (p.g === 0 ? 0 : 220) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.vr) p.rot += p.vr * dt;
@@ -1330,7 +1433,7 @@ function updateFx(dt){
   for (const b of fx.booms) b.t += dt;
   fx.booms = fx.booms.filter(b => b.t < b.life);
   for (const w of fx.words) w.t += dt;
-  fx.words = fx.words.filter(w => w.t < 1);
+  fx.words = fx.words.filter(w => w.t < (w.life || 1));
   for (const t of fx.texts){ t.t += dt; t.y -= 14 * dt; }
   fx.texts = fx.texts.filter(t => t.t < 1.5);
   fx.shake = Math.max(0, fx.shake - dt * 18);
@@ -1462,18 +1565,21 @@ const TEAM = {p1:{main:'#2f9be0', dark:'#1c628f', hi:'#9fd8ff'}, p2:{main:'#e045
 function rrect(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function inkFill(fill, lw = .55){ ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
 function drawTank(s, k){
-  const t = s.tanks[k], g = s.ground, x = t.x, y = g[clampX(x)], dead = t.hp <= 0;
-  const C = dead ? {main:'#4a4a4a', dark:'#2c2c2c', hi:'#6a6a6a'} : TEAM[k];
+  const t = s.tanks[k], g = s.ground, dying = t.hp <= 0 && fx.dying[k], dead = t.hp <= 0 && !dying;
+  const x = t.x + (dying ? (Math.random() - .5) * 2 : 0), y = g[clampX(t.x)];
+  const C = dead ? {main:'#3e3a38', dark:'#24211f', hi:'#5a5450'} : (dying && Math.floor(time * 14) % 2) ? {main:'#fff6c4', dark:'#ffb627', hi:'#fff'} : TEAM[k];
   const tilt = Math.atan2(g[clampX(x + 6)] - g[clampX(x - 6)], 12) * .7;
   const T = 1.55;
   ctx.save(); ctx.translate(x, y + .4); ctx.rotate(tilt); ctx.scale(T, T);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  // barrel (behind the dome)
+  // barrel (behind the dome) — gone once the tank is wrecked
+  if (!dead){
   ctx.save(); ctx.translate(0, -6.6); ctx.rotate(-t.angle * Math.PI / 180 - tilt);
   rrect(ctx, 0, -1.1, 8.4, 2.2, .6); inkFill(dead ? '#333' : '#5b5f66');
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(1, -.8, 6.5, .5);
   rrect(ctx, 7.6, -1.6, 1.8, 3.2, .4); inkFill('#3a3d42');
   ctx.restore();
+  }
   // treads + wheels
   rrect(ctx, -7.6, -3.4, 15.2, 3.6, 1.8); inkFill('#2b2b2e');
   for (const wx of [-5.2, -1.8, 1.8, 5.2]){ ctx.beginPath(); ctx.arc(wx, -1.6, 1.15, 0, 6.283); inkFill('#8d8f94', .4);
@@ -1489,11 +1595,16 @@ function drawTank(s, k){
   // decal stripe + rivets
   if (!dead){ ctx.fillStyle = '#f5f0e6'; ctx.beginPath(); ctx.moveTo(2.2, -6.6); ctx.lineTo(3.4, -6.6); ctx.lineTo(2.6, -4.8); ctx.lineTo(1.4, -4.8); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle = INK; for (const rx of [-4.5, -1.5, 4.8]) { ctx.beginPath(); ctx.arc(rx, -5.6, .3, 0, 6.283); ctx.fill(); }
-  // dome
+  // dome (blown off when wrecked: show a jagged hole instead)
+  if (dead){
+    ctx.beginPath(); ctx.moveTo(-3.4, -6.6); for (let i = 0; i <= 6; i++) ctx.lineTo(-3.4 + i * 1.13, -6.6 - (i % 2 ? 1.6 : .4)); ctx.lineTo(3.4, -6.6); ctx.closePath();
+    inkFill('#1a1817', .5);
+  } else {
   ctx.beginPath(); ctx.arc(0, -6.6, 3.3, Math.PI, 0); ctx.closePath(); ctx.fillStyle = C.main; ctx.fill();
   ctx.save(); ctx.clip(); ctx.beginPath(); ctx.arc(1.6, -6.6, 3.3, 0, 6.283); ctx.fillStyle = C.dark; ctx.fill(); ctx.restore();
   ctx.beginPath(); ctx.arc(0, -6.6, 3.3, Math.PI, 0); ctx.closePath(); ctx.lineWidth = .6; ctx.strokeStyle = INK; ctx.stroke();
   ctx.beginPath(); ctx.arc(-.8, -8.2, .7, 0, 6.283); ctx.fillStyle = C.hi; ctx.fill();
+  }
   // hatching on the shadow side
   ctx.beginPath(); for (let i = 0; i < 4; i++){ ctx.moveTo(3 + i * 1.1, -3.6); ctx.lineTo(3.8 + i * 1.1, -4.7); }
   ctx.lineWidth = .3; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.stroke();
@@ -1514,6 +1625,15 @@ function drawTank(s, k){
 
 /* ---------- comic explosion ---------- */
 function drawBoom(b){
+  if (b.nuke) return drawNuke(b);
+  if (b.ring){
+    const k = b.t / b.life, rr = b.r * (1 + k * 4);
+    ctx.globalAlpha = 1 - k;
+    ctx.beginPath(); ctx.arc(b.x, b.y, rr, 0, 6.283);
+    ctx.lineWidth = 5 * (1 - k) + 1; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 3 * (1 - k) + .5; ctx.strokeStyle = '#fff6c4'; ctx.stroke();
+    ctx.globalAlpha = 1; return;
+  }
   const k = b.t / b.life, grow = Math.min(1, .35 + b.t * 7);
   ctx.lineJoin = 'round';
   // 1) starburst flash
@@ -1538,9 +1658,13 @@ function drawBoom(b){
   for (const [px, py, ps] of P){ ctx.beginPath(); ctx.arc(px - ps * .25, py - ps * .3, ps * .5, 0, 6.283); ctx.fill(); }
 }
 function drawWord(w){
+  if (w.t < 0) return;
   const pop = w.t < .12 ? .4 + w.t / .12 * .9 : w.t < .22 ? 1.3 - (w.t - .12) * 3 : 1;
-  ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot); ctx.scale(pop, pop);
-  ctx.globalAlpha = w.t > .75 ? Math.max(0, 1 - (w.t - .75) / .25) : 1;
+  ctx.font = FONT(w.size);
+  const half = ctx.measureText(w.str).width * Math.max(1, pop) / 2 + 8;   // keep the whole word on screen
+  const wx = half * 2 > W ? W / 2 : Math.max(half, Math.min(W - half, w.x));
+  ctx.save(); ctx.translate(wx, w.y); ctx.rotate(w.rot); ctx.scale(pop, pop);
+  const wl = w.life || 1; ctx.globalAlpha = w.t > wl - .25 ? Math.max(0, (wl - w.t) / .25) : 1;
   ctx.font = FONT(w.size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = w.size * .32; ctx.strokeStyle = INK; ctx.strokeText(w.str, 1.2, 1.6);
   ctx.fillStyle = '#c1121f'; ctx.fillText(w.str, 1.2, 1.6);
@@ -1611,6 +1735,18 @@ function render(){
     if (p.kind === 'shard'){
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
       ctx.beginPath(); ctx.moveTo(-p.s, -p.s * .6); ctx.lineTo(p.s, -p.s * .3); ctx.lineTo(0, p.s * .8); ctx.closePath(); inkFill(p.c, .45);
+      ctx.restore();
+    } else if (p.kind === 'turret'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1.55, 1.55);
+      rrect(ctx, 0, -1.1, 8.4, 2.2, .6); inkFill('#5b5f66');
+      ctx.beginPath(); ctx.arc(0, 0, 3.3, Math.PI, 0); ctx.closePath(); inkFill(p.c, .6);
+      ctx.beginPath(); ctx.moveTo(-3.3, 0); ctx.lineTo(3.3, 0); ctx.lineWidth = .6; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.restore();
+      if (Math.random() < .5) fx.parts.push({kind:'puff', x:p.x, y:p.y, vx:0, vy:-6, life:.7, max:.7, c:'#4d4a48', s:1.5, g:0});
+    } else if (p.kind === 'wheel'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, 6.283); inkFill('#8d8f94', .6);
+      ctx.beginPath(); ctx.moveTo(-1.6, 0); ctx.lineTo(1.6, 0); ctx.lineWidth = .5; ctx.strokeStyle = INK; ctx.stroke();
       ctx.restore();
     } else if (p.kind === 'puff'){
       const k = 1 - p.life / (p.max || 1), r = p.s * (1 + k);

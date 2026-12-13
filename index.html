@@ -103,7 +103,7 @@ details button{padding:8px 14px}
 #game.side .ctl{min-width:0;width:100%;height:42px}
 #game.side #wpnBtn{min-width:0;width:100%;height:42px;font-size:13px}
 #game.side .big{min-width:0;width:100%;max-width:none;height:44px;font-size:16px}
-#game.side #fireBtn{height:58px;font-size:22px}
+#game.side #shopBtn{height:58px;font-size:18px}
 #game.side .lbl{font-size:10px}
 #game.side .mini button{min-height:24px;font-size:12px;padding:0 6px}
 #shopBtn{background:#ffd23f;color:#111}
@@ -251,15 +251,10 @@ button{border-width:3px;border-color:#111;font-style:italic;letter-spacing:.5px}
   </div>
   <div id="controls">
    <div class="cside" id="ctlA">
-    <div class="grp"><div class="lbl">AIM</div><div class="row">
-      <button class="ctl" data-hold="angL">◀</button><span class="val" id="angv">45°</span><button class="ctl" data-hold="angR">▶</button></div></div>
-    <div class="grp"><div class="lbl">POWER</div><div class="row">
-      <button class="ctl" data-hold="powD">−</button><span class="val" id="powv">60</span><button class="ctl" data-hold="powU">+</button></div></div>
+    <div class="grp"><div class="lbl">WEAPON</div><button id="wpnBtn">● Shell ∞</button></div>
    </div>
    <div class="cside" id="ctlB">
-    <div class="grp"><div class="lbl">WEAPON</div><button id="wpnBtn">● Shell ∞</button></div>
     <button id="shopBtn" class="big">🛒 SHOP</button>
-    <button id="fireBtn" class="big">FIRE!</button>
    </div>
   </div>
 </div>
@@ -1123,32 +1118,50 @@ $('#wpnBtn').onclick = () => {
   weapon = avail[(avail.indexOf(weapon) + 1) % avail.length];
   refreshControls();
 };
-$('#fireBtn').onclick = () => { unlock(); fire(); };
 
 function toWorld(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width * W, y:(e.clientY - r.top) / r.height * H}; }
-function aimTo(p){
-  const t = state.tanks[state.turn], gy = state.ground[clampX(t.x)];
-  const dx = p.x - t.x, dy = (gy - 10) - p.y;
-  let a = Math.atan2(dy, dx) * 180 / Math.PI;
-  if (a < 0) a = dx >= 0 ? 0 : 180;
+/* Slingshot aiming: touch anywhere, pull back, let go to fire.
+   The shot flies the opposite way you pull; a longer pull = more power. */
+const MAX_PULL = 110, MIN_PULL = 6;      // world units
+let sling = null;                         // {ax, ay, cx, cy} in screen pixels
+function slingVec(){
+  const r = cv.getBoundingClientRect();
+  const dx = (sling.cx - sling.ax) / r.width * W, dy = (sling.cy - sling.ay) / r.height * H;
+  return {dx, dy, len:Math.hypot(dx, dy)};
+}
+function updateSling(){
+  const {dx, dy, len} = slingVec();
+  dragPt = len >= MIN_PULL ? {x:1, y:1} : null;   // (flag only: the band is drawn from sling)
+  if (len < MIN_PULL) return;
+  const t = state.tanks[state.turn];
+  let a = Math.atan2(dy, -dx) * 180 / Math.PI;
+  if (a < 0) a = -dx >= 0 ? 0 : 180;
   t.angle = Math.round(a);
-  t.power = Math.max(5, Math.min(100, Math.round(Math.hypot(dx, dy) / 1.2)));
-  dragPt = p; refreshControls();
+  t.power = Math.max(5, Math.min(100, Math.round(Math.min(len, MAX_PULL) / MAX_PULL * 100)));
+  refreshControls();
 }
 cv.addEventListener('pointerdown', e => {
   unlock();
-  if (!canAct()) return;
-  const p = toWorld(e);
-  if (mode === 'teleport') { doTeleport(p.x); return; }
-  dragStart = {x:e.clientX, y:e.clientY};
+  if (!canAct() || sling) return;
+  sling = {ax:e.clientX, ay:e.clientY, cx:e.clientX, cy:e.clientY, id:e.pointerId};
   try { cv.setPointerCapture(e.pointerId); } catch(_){}
+  sfx('click');
+  refreshUI();
 });
 cv.addEventListener('pointermove', e => {
-  if (!dragStart || !canAct()) return;
-  if (!dragPt && Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) < 10) return;
-  aimTo(toWorld(e));
+  if (!sling || e.pointerId !== sling.id) return;
+  if (!canAct()){ sling = null; dragPt = null; return; }
+  const before = slingVec().len;
+  sling.cx = e.clientX; sling.cy = e.clientY; updateSling();
+  const after = slingVec().len;
+  if (Math.floor(Math.min(after, MAX_PULL) / 14) !== Math.floor(Math.min(before, MAX_PULL) / 14)) tone(180 + Math.min(after, MAX_PULL) * 4, 180 + Math.min(after, MAX_PULL) * 4, .03, 'square', .025);
 });
-const endDrag = () => { dragPt = null; dragStart = null; };
+const endDrag = e => {
+  if (!sling || (e && e.pointerId !== sling.id)) return;
+  const len = slingVec().len, cancel = !e || e.type === 'pointercancel' || len < MIN_PULL;
+  sling = null; dragPt = null;
+  if (!cancel && canAct()) fire(); else refreshUI();
+};
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
 function doTeleport(x){
@@ -1443,8 +1456,6 @@ function refreshControls(){
   if (!state) return;
   const s = S(), seat = online ? mySeat : state.turn, t = s.tanks[seat];
   const elev = t.angle <= 90 ? t.angle : 180 - t.angle;
-  $('#angv').textContent = (t.angle <= 90 ? '↗' : '↖') + elev + '°';
-  $('#powv').textContent = t.power;
   if (weapon !== 'shell' && !(t.inv[weapon] > 0)) weapon = 'shell';
   const wp = WEAPONS[weapon];
   $('#wpnBtn').textContent = `${wp.icon} ${wp.name} ${weapon === 'shell' ? '∞' : '×' + t.inv[weapon]}`;
@@ -1455,7 +1466,8 @@ function refreshUI(){
   let h = '';
   if (mode === 'teleport') h = '✨ Tap where you want to go';
   else if (state && !anim && !state.winner && online && state.turn !== mySeat) h = `Waiting for ${esc(names[state.turn])}… Try 🧠 Math for coins!`;
-  else if (state && !anim && !state.winner && state.round === 1 && (state.ver || 0) <= 2) h = 'Tip: fly through the ×6 ring for 5 extra shots!';
+  else if (state && !anim && !state.winner && myTurn() && !sling && state.round === 1 && (state.ver || 0) <= 2) h = '👆 Pull back anywhere, then let go to fire!';
+  else if (state && !anim && !state.winner && myTurn() && !sling && state.round === 1 && (state.ver || 0) <= 4) h = 'Tip: fly through the ×6 ring for 5 extra shots!';
   $('#hint').innerHTML = h;
   if (!$('#shop').classList.contains('hidden')) renderShop();
   if (!$('#math').classList.contains('hidden')) $('#mathCoins').textContent = '🪙 ' + availCoins(math.seat);
@@ -2042,6 +2054,53 @@ function drawForceField(s, side){
   ctx.restore();
 }
 
+// Predicted flight: same gravity and launch point as the real shot; stops at the first thing it would hit.
+function predictPath(){
+  const s = state, t = s.tanks[s.turn], gy = s.ground[clampX(t.x)], r = t.angle * Math.PI / 180, v = t.power * 3.6;
+  let x = t.x + Math.cos(r) * 15, y = gy - 10 - Math.sin(r) * 15, vx = Math.cos(r) * v, vy = -Math.sin(r) * v;
+  const pts = [], DT = 1 / 120; let gateAt = -1;
+  for (let i = 0; i < 120 * 7; i++){
+    vy += 150 * DT; x += vx * DT; y += vy * DT;
+    if (i % 5 === 0) pts.push([x, y]);
+    if (gateAt < 0 && Math.hypot(x - s.gate.x, y - s.gate.y) <= GATE_R) gateAt = pts.length;
+    if (x < -10 || x > W + 10 || y > H) break;
+    if (y >= s.ground[clampX(x)]) break;
+    if (['p1','p2'].some(k => (k !== s.turn || i > 15) && Math.abs(x - s.tanks[k].x) <= 11 && Math.abs(y - (s.ground[clampX(s.tanks[k].x)] - 7)) <= 8)) break;
+    if (i > 12 && s.blocks.some(b => {
+      const dx = x - b.x, dy = y - b.y; if (Math.abs(dx) > 22 || Math.abs(dy) > 22) return false;
+      const c = Math.cos(-b.a), sn = Math.sin(-b.a);
+      return Math.abs(dx * c - dy * sn) <= b.w / 2 + 1 && Math.abs(dx * sn + dy * c) <= b.h / 2 + 1;
+    })) break;
+  }
+  pts.push([x, y]);
+  return {pts, gateAt};
+}
+function drawSling(){
+  const t = state.tanks[state.turn], r = cv.getBoundingClientRect();
+  const ax = (sling.ax - r.left) / r.width * W, ay = (sling.ay - r.top) / r.height * H;
+  const {dx, dy, len} = slingVec(), k = Math.min(1, MAX_PULL / Math.max(len, .01));
+  const fx2 = ax + dx * k, fy2 = ay + dy * k;
+  // dotted predicted path (turns gold after it passes through the ring)
+  const {pts, gateAt} = predictPath();
+  pts.forEach(([px, py], i) => {
+    if (i % 2) return;
+    const sz = Math.max(.9, 2.1 - i * .012), gold = gateAt >= 0 && i >= gateAt;
+    ctx.beginPath(); ctx.arc(px, py, sz, 0, 6.283);
+    ctx.fillStyle = gold ? '#ffd23f' : '#ffffff'; ctx.fill(); ctx.lineWidth = .5; ctx.strokeStyle = INK; ctx.stroke();
+  });
+  if (gateAt >= 0) fx.gateFlash = Math.max(fx.gateFlash || 0, .25);
+  const [ex, ey] = pts[pts.length - 1];
+  ctx.beginPath(); ctx.moveTo(ex - 3, ey - 3); ctx.lineTo(ex + 3, ey + 3); ctx.moveTo(ex + 3, ey - 3); ctx.lineTo(ex - 3, ey + 3);
+  ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
+  // rubber band from where you touched to your finger
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(fx2, fy2);
+  ctx.lineWidth = 3.4; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#a3542a'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ax, ay, 3, 0, 6.283); inkFill('#ffffff', .8);
+  ctx.beginPath(); ctx.arc(fx2, fy2, 4, 0, 6.283); inkFill('#3b3f46', .8);
+  // angle + power readout above the tank
+  const elev = t.angle <= 90 ? t.angle : 180 - t.angle, gy = state.ground[clampX(t.x)];
+  inkText(`ANGLE ${elev}  ·  POWER ${t.power}`, t.x < W / 2 ? Math.max(30, t.x + 10) : Math.min(W - 30, t.x - 10), gy - 34, '#ffd23f', 9);
+}
 function render(){
   const s = S(); if (!s || screen !== 'game') return;
   if (s.seed !== skySeed){ buildSky(s.seed); skySeed = s.seed; groundDirty = true; }
@@ -2071,13 +2130,8 @@ function render(){
     ctx.beginPath(); ctx.moveTo(ax - 5, ay - 5); ctx.lineTo(ax + 5, ay - 5); ctx.lineTo(ax, ay + 2); ctx.closePath();
     inkFill('#ffd23f', 1.2);
   }
-  // drag aim line
-  if (dragPt && canAct()){
-    const t = state.tanks[state.turn], gy = state.ground[clampX(t.x)];
-    ctx.beginPath(); ctx.moveTo(t.x, gy - 10); ctx.lineTo(dragPt.x, dragPt.y);
-    ctx.setLineDash([3, 3]); ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(20,16,12,.6)'; ctx.stroke();
-    ctx.lineWidth = 1; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]);
-  }
+  // slingshot: predicted path + rubber band
+  if (sling && dragPt && canAct()) drawSling();
   // projectiles with puffy comic trails
   if (anim){
     const fr = anim.f - Math.floor(anim.f);
